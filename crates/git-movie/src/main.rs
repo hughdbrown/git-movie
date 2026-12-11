@@ -199,6 +199,11 @@ enum Command {
         #[command(flatten)]
         common: Common,
     },
+    /// Create a small demo repository ("wordbook", 65 commits) to try git-movie on.
+    Fixture {
+        /// The directory to create; it must not exist or must be empty.
+        dir: PathBuf,
+    },
     /// Check git, ffmpeg, text to speech and the model configuration.
     Doctor {
         /// Write starter config.json and llm.json if they do not exist.
@@ -433,6 +438,16 @@ fn run(cli: Cli) -> Result<()> {
                 &film_options(&film, None, &common),
                 &movie,
             )?;
+        }
+        Command::Fixture { dir } => {
+            let occupied =
+                std::fs::read_dir(&dir).is_ok_and(|mut entries| entries.next().is_some());
+            if occupied {
+                bail!("{} is not empty; name a new directory", dir.display());
+            }
+            std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+            git_movie_core::fixture::build(&dir)?;
+            println!("created the demo repository in {}", dir.display());
         }
         Command::Doctor {
             init,

@@ -172,6 +172,15 @@ pub fn check_narration(repo: &Repo, scene: &Scene, narration: &str, wpm: u32) ->
             problems.push(format!("the narration must contain the marker [[cue: {cue}]] where that visual should appear"));
         }
     }
+    // A cue with nothing spoken after it would show its visual only in
+    // the closing pause.
+    if let Some((id, range)) = refs::cues(narration).last()
+        && refs::strip_markup(&narration[range.end..]).is_empty()
+    {
+        problems.push(format!(
+            "[[cue: {id}]] is at the very end; put it before the sentence that the visual accompanies"
+        ));
+    }
     if narration.contains("[[") && refs::cues(narration).len() != narration.matches("[[").count() {
         problems.push("a cue marker is malformed; write it exactly as [[cue: ID]]".to_string());
     }

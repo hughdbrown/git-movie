@@ -572,3 +572,24 @@ fn render_with_speech_where_say_exists() {
         spoken
     );
 }
+
+#[test]
+fn fixture_creates_a_demo_repository_and_refuses_a_used_directory() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.run(&["fixture", "demo"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let log = Command::new("git")
+        .arg("-C")
+        .arg(sandbox.path("demo"))
+        .args(["rev-list", "--count", "HEAD"])
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&log.stdout).trim(), "65");
+    let again = sandbox.run(&["fixture", "demo"]);
+    assert!(!again.status.success());
+    assert!(
+        stderr(&again).contains("is not empty"),
+        "{}",
+        stderr(&again)
+    );
+}

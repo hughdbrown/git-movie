@@ -47,6 +47,8 @@ pub struct Reply {
     pub text: String,
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
+    /// The reply stopped at the token cap.
+    pub truncated: bool,
 }
 
 /// The seam between git-movie and a model. Tests use a scripted fake.
@@ -65,6 +67,17 @@ pub trait Llm: Send + Sync {
 /// Rough token count: four characters per token.
 pub fn estimate_tokens(text: &str) -> u64 {
     (text.len() as u64).div_ceil(4)
+}
+
+/// The schema as it is sent to a model: without `$schema` and `$id`,
+/// which some servers and the claude CLI try to resolve and then refuse.
+fn wire_schema(schema: &Value) -> Value {
+    let mut schema = schema.clone();
+    if let Some(object) = schema.as_object_mut() {
+        object.remove("$schema");
+        object.remove("$id");
+    }
+    schema
 }
 
 // ----- selection -----
@@ -181,6 +194,18 @@ fn resolve_key(model: &Model, package: Package) -> Result<Option<String>> {
     }
 }
 
+/// The provider's `body` with the model's on top: fields sent as they are
+/// with every request (`max_tokens`, `reasoning_effort`, ...).
+fn body_of(model: &Model) -> serde_json::Map<String, Value> {
+    let mut body = serde_json::Map::new();
+    for source in [&model.provider.extra, &model.extra] {
+        if let Some(Value::Object(fields)) = source.get("body") {
+            body.extend(fields.clone());
+        }
+    }
+    body
+}
+
 /// Build the backend for a configured model.
 pub fn backend_for(model: &Model) -> Result<Box<dyn Llm>> {
     let package = package_of(model)?;
@@ -212,9 +237,7 @@ pub fn backend_for(model: &Model) -> Result<Box<dyn Llm>> {
         key: resolve_key(model, package)?,
         model: model_id,
         timeout,
-        max_tokens: nested(model, "body", "max_tokens")
-            .and_then(Value::as_u64)
-            .map(|n| n as u32),
+        body: body_of(model),
         local,
         dropped: Mutex::new(Vec::new()),
     }))
@@ -240,8 +263,9 @@ struct HttpChat {
     key: Option<String>,
     model: String,
     timeout: Option<Duration>,
-    /// `body.max_tokens` from llm.json; wins over the request's cap.
-    max_tokens: Option<u32>,
+    /// `body` from llm.json (the provider's, overridden by the model's):
+    /// sent with every request. Its `max_tokens` wins over the request's.
+    body: serde_json::Map<String, Value>,
     local: bool,
     /// Optional body fields this server has rejected, so later calls skip
     /// them (`response_format`, `temperature`) or rename them (`max_tokens`).
@@ -266,16 +290,24 @@ impl HttpChat {
         if !dropped.contains(&"response_format") {
             object.insert(
                 "response_format".into(),
-                json!({"type": "json_schema", "json_schema": {"name": "reply", "schema": request.schema}}),
+                json!({"type": "json_schema", "json_schema": {"name": "reply", "schema": wire_schema(&request.schema)}}),
             );
         }
-        let cap = self.max_tokens.unwrap_or(request.max_tokens);
         let cap_name = if dropped.contains(&"max_tokens") {
             "max_completion_tokens"
         } else {
             "max_tokens"
         };
-        object.insert(cap_name.into(), json!(cap));
+        object.insert(cap_name.into(), json!(request.max_tokens));
+        for (key, value) in &self.body {
+            // The cap keeps whichever name this server accepts.
+            let key = if key == "max_tokens" {
+                cap_name
+            } else {
+                key.as_str()
+            };
+            object.insert(key.to_string(), value.clone());
+        }
         body
     }
 }
@@ -343,16 +375,11 @@ impl Llm for HttpChat {
             let content = value["choices"][0]["message"]["content"]
                 .as_str()
                 .ok_or_else(|| anyhow!("{} returned no message content", self.url))?;
-            if value["choices"][0]["finish_reason"] == "length" {
-                progress::warn(format!(
-                    "{}: reply was cut off at the token cap ({})",
-                    self.id, request.label
-                ));
-            }
             return Ok(Reply {
                 text: content.to_string(),
                 input_tokens: value["usage"]["prompt_tokens"].as_u64(),
                 output_tokens: value["usage"]["completion_tokens"].as_u64(),
+                truncated: value["choices"][0]["finish_reason"] == "length",
             });
         }
         bail!("{}: the server kept rejecting the request", self.url)
@@ -373,7 +400,7 @@ impl Llm for ClaudeCli {
     }
 
     fn complete(&self, request: &Request, user: &str) -> Result<Reply> {
-        let schema = serde_json::to_string(&request.schema)?;
+        let schema = serde_json::to_string(&wire_schema(&request.schema))?;
         let mut command = Command::new(&self.program);
         command
             .args(["-p", "--output-format", "json", "--model", &self.model])
@@ -440,6 +467,7 @@ impl Llm for ClaudeCli {
             text,
             input_tokens: Some(input).filter(|n| *n > 0),
             output_tokens: usage["output_tokens"].as_u64(),
+            truncated: value["stop_reason"] == "max_tokens",
         })
     }
 }
@@ -619,6 +647,15 @@ impl<'a> Runner<'a> {
                 started.elapsed().as_secs_f64()
             ));
             problems = match extract_json(&reply.text) {
+                // Asking again would be cut off again, at the same cost.
+                Err(_) if reply.truncated => {
+                    self.failed.store(true, Ordering::Relaxed);
+                    bail!(
+                        "{}: the reply was cut off at the token cap before it was complete JSON. In llm.json, raise \"body\": {{\"max_tokens\": ...}} for {}, or, for a reasoning model, lower its reasoning (for example \"body\": {{\"reasoning_effort\": \"low\"}})",
+                        request.label,
+                        self.llm.id()
+                    );
+                }
                 Err(e) => vec![e.to_string()],
                 Ok(value) => {
                     let mut found = schema_errors(&request.schema, &value)?;
@@ -817,6 +854,64 @@ mod tests {
         assert_eq!(
             nested(by_name("ollama/big"), "settings", "timeout"),
             Some(&json!(1000))
+        );
+    }
+
+    #[test]
+    fn body_fields_from_llm_json_are_sent() {
+        let file = LlmFile::parse(
+            r#"{"providers": {"p": {"package": "aisdk:@ai-sdk/openai-compatible",
+                "settings": {"baseURL": "http://localhost:1/v1"}, "body": {"reasoning_effort": "low", "max_tokens": 100},
+                "models": {"m": {"body": {"max_tokens": 4000}}, "plain": {}}}}}"#,
+        )
+        .unwrap();
+        let by_name = |name: &str| file.models.iter().find(|m| m.name == name).unwrap();
+        let body = body_of(by_name("m"));
+        assert_eq!(
+            body["reasoning_effort"], "low",
+            "the provider's field is inherited"
+        );
+        assert_eq!(body["max_tokens"], 4000, "the model's value wins");
+        assert_eq!(body_of(by_name("plain"))["max_tokens"], 100);
+    }
+
+    #[test]
+    fn a_reply_cut_off_at_the_cap_is_not_retried() {
+        struct CutOff(std::sync::atomic::AtomicUsize);
+        impl Llm for CutOff {
+            fn id(&self) -> &str {
+                "p/reasoner"
+            }
+            fn complete(&self, _: &Request, _: &str) -> Result<Reply> {
+                self.0.fetch_add(1, Ordering::Relaxed);
+                Ok(Reply {
+                    text: String::new(),
+                    truncated: true,
+                    ..Reply::default()
+                })
+            }
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let wd = Workdir::new(tmp.path());
+        let model = CutOff(std::sync::atomic::AtomicUsize::new(0));
+        let err = Runner::new(&model, &wd)
+            .call(&request("a"), &|_| vec![])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("cut off at the token cap") && err.contains("reasoning_effort"),
+            "{err}"
+        );
+        assert_eq!(model.0.load(Ordering::Relaxed), 1, "no retry");
+    }
+
+    #[test]
+    fn the_schema_is_sent_without_its_draft_url() {
+        let schema = json!({"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "x", "type": "object", "$defs": {"a": {"type": "string"}}});
+        let sent = wire_schema(&schema);
+        assert_eq!(
+            sent,
+            json!({"type": "object", "$defs": {"a": {"type": "string"}}})
         );
     }
 

@@ -303,6 +303,29 @@ fn one_scene_regeneration_keeps_hand_edits_elsewhere() {
     };
     script::run(&ctx, &board, None, &full, &script_path).unwrap();
 
+    // The stage's own check refuses unknown, missing and trailing cues.
+    let board_now = Storyboard::parse(
+        &std::fs::read_to_string(&board).unwrap(),
+        "storyboard.yaml",
+        Some(&repo),
+    )
+    .unwrap();
+    let s01_scene = &board_now.scenes[0];
+    let words = "word ".repeat(50);
+    let check = |text: String| script::check_narration(&repo, s01_scene, &text, 150).join("\n");
+    assert_eq!(check(format!("{words} [[cue: v2]] and more.")), "");
+    assert!(check(format!("{words} and more.")).contains("must contain the marker [[cue: v2]]"));
+    assert!(
+        check(format!("{words} [[cue: v7]] [[cue: v2]] more."))
+            .contains("[[cue: v7]] names no visual")
+    );
+    assert!(check(format!("{words} [[cue: v2]]")).contains("is at the very end"));
+    assert!(
+        check(format!("{words} [[cue: v2]] more [0000000]."))
+            .contains("commit 0000000 does not exist")
+    );
+    assert!(check("Too short. [[cue: v2]] Really.".to_string()).contains("write about 50"));
+
     // A person rewrites s01.
     let original = std::fs::read_to_string(&script_path).unwrap();
     let s01 = Script::parse(&original, "script.md").unwrap().segments[0]
