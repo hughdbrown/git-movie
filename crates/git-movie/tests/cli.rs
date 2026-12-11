@@ -513,3 +513,62 @@ fn film_refuses_a_script_that_does_not_match_the_storyboard() {
     assert!(stderr(&output).contains("dry run"), "{}", stderr(&output));
     assert!(!sandbox.path("movie.mp4").exists());
 }
+
+#[test]
+fn render_with_speech_where_say_exists() {
+    let has_say = Command::new("say")
+        .args(["-v", "?"])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !has_say || !have("ffmpeg") || !have("ffprobe") {
+        eprintln!("skipped: speech needs macOS `say`, ffmpeg and ffprobe");
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let (board, script) = write_film_inputs(&sandbox);
+    let args = [
+        "film",
+        board.to_str().unwrap(),
+        script.to_str().unwrap(),
+        "--preview",
+        "--out",
+        "spoken.mp4",
+    ];
+    let output = sandbox.run(&args);
+    assert!(output.status.success(), "{}", stderr(&output));
+
+    let movie = sandbox.path("spoken.mp4");
+    let streams = probe(&movie, "stream=codec_name,codec_type,duration");
+    assert!(
+        streams.contains("codec_name=h264") && streams.contains("codec_name=aac"),
+        "{streams}"
+    );
+    // Video and audio are the same length, to within a frame or two.
+    let durations: Vec<f64> = streams
+        .lines()
+        .filter_map(|l| l.strip_prefix("duration=")?.trim().parse().ok())
+        .collect();
+    assert_eq!(durations.len(), 2, "{streams}");
+    assert!((durations[0] - durations[1]).abs() < 0.2, "{durations:?}");
+
+    // The timeline is cued by speech: its subtitle starts when the first sentence ends.
+    let srt = std::fs::read_to_string(sandbox.path("spoken.srt")).unwrap();
+    assert!(srt.contains("Here is its history, week by week."), "{srt}");
+
+    // Speech is cached: a second run synthesizes nothing new and renders nothing.
+    let spoken = std::fs::read_dir(sandbox.path(".git-movie/cache/tts"))
+        .unwrap()
+        .count();
+    let again = sandbox.run(&args);
+    assert!(
+        stderr(&again).contains("0 of 2 scene(s) rendered"),
+        "{}",
+        stderr(&again)
+    );
+    assert_eq!(
+        std::fs::read_dir(sandbox.path(".git-movie/cache/tts"))
+            .unwrap()
+            .count(),
+        spoken
+    );
+}

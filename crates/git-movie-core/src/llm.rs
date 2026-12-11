@@ -54,6 +54,12 @@ pub trait Llm: Send + Sync {
     /// `provider/model`; part of the cache key.
     fn id(&self) -> &str;
     fn complete(&self, request: &Request, user: &str) -> Result<Reply>;
+    /// How many requests to send at once. A local server usually runs one
+    /// at a time and queues the rest, and the wait counts against each
+    /// queued request's timeout.
+    fn concurrency(&self) -> usize {
+        4
+    }
 }
 
 /// Rough token count: four characters per token.
@@ -279,6 +285,10 @@ impl Llm for HttpChat {
         &self.id
     }
 
+    fn concurrency(&self) -> usize {
+        if self.local { 1 } else { 4 }
+    }
+
     fn complete(&self, request: &Request, user: &str) -> Result<Reply> {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(self.timeout)
@@ -294,10 +304,10 @@ impl Llm for HttpChat {
                 post = post.header("Authorization", &format!("Bearer {key}"));
             }
             let mut response = post.send_json(self.body(request, user)).map_err(|e| {
-                let hint = if self.local {
-                    " (is the server running?)"
-                } else {
-                    ""
+                let hint = match (e.to_string().contains("timeout"), self.local) {
+                    (true, _) => " (raise settings.timeout for this provider in llm.json; it is in milliseconds)",
+                    (false, true) => " (is the server running?)",
+                    (false, false) => "",
                 };
                 anyhow!("POST {} failed: {e}{hint}", self.url)
             })?;
@@ -533,13 +543,15 @@ impl<'a> Runner<'a> {
             .iter()
             .map(|r| estimate_tokens(&r.system) + estimate_tokens(&r.user))
             .sum();
+        let output = fresh.len() as u64 * reply_tokens;
+        // A rough time: models read far faster than they write. A local
+        // server is often slower than this, a hosted one faster.
+        let seconds = input as f64 / 2000.0 + output as f64 / 60.0;
         progress::info(format!(
-            "{stage}: {} LLM call(s), {} cached; estimate ~{} input + ~{} output tokens, ~{} with {}",
+            "{stage}: {} LLM call(s), {} cached; estimate ~{input} input + ~{output} output tokens, roughly {} with {}",
             requests.len(),
             requests.len() - fresh.len(),
-            input,
-            fresh.len() as u64 * reply_tokens,
-            human_duration(fresh.len() as f64 * 25.0 / 4.0_f64.min(fresh.len().max(1) as f64)),
+            human_duration(seconds),
             self.llm.id(),
         ));
     }
@@ -635,7 +647,7 @@ impl<'a> Runner<'a> {
         )
     }
 
-    /// Run several independent requests, up to four at a time, keeping
+    /// Run several independent requests, as many at a time as the model allows, keeping
     /// their order. The first failure is returned.
     pub fn call_all(
         &self,
@@ -646,7 +658,7 @@ impl<'a> Runner<'a> {
         let results: Mutex<Vec<Option<Result<Value>>>> =
             Mutex::new((0..requests.len()).map(|_| None).collect());
         std::thread::scope(|scope| {
-            for _ in 0..requests.len().min(4) {
+            for _ in 0..requests.len().min(self.llm.concurrency().max(1)) {
                 scope.spawn(|| {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);

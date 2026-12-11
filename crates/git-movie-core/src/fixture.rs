@@ -253,4 +253,68 @@ mod tests {
         );
         assert_eq!(repo.default_branch().unwrap(), "main");
     }
+
+    #[test]
+    fn ranges_select_by_revision_date_and_path() {
+        let dir = tempfile::tempdir().unwrap();
+        build(dir.path()).unwrap();
+        let clones = tempfile::tempdir().unwrap();
+        let repo = Repo::open(dir.path().to_str().unwrap(), clones.path()).unwrap();
+        let all = repo.log(&RangeSpec::default()).unwrap();
+        let binary = all
+            .iter()
+            .find(|c| c.subject.starts_with("perf(index)"))
+            .unwrap();
+
+        // --from is exclusive, --to inclusive.
+        let after = RangeSpec {
+            from: Some(binary.sha.clone()),
+            ..RangeSpec::default()
+        };
+        assert_eq!(repo.log(&after).unwrap().len(), 33);
+        let up_to = RangeSpec {
+            to: Some(binary.sha.clone()),
+            ..RangeSpec::default()
+        };
+        assert_eq!(repo.log(&up_to).unwrap().last().unwrap().sha, binary.sha);
+        assert_eq!(repo.range_end(&up_to).unwrap(), binary.sha);
+
+        // --until also moves the end of the range: the state "at the end"
+        // is the state at that date, not at HEAD.
+        let early = RangeSpec {
+            until: Some("2024-03-01".to_string()),
+            ..RangeSpec::default()
+        };
+        let commits = repo.log(&early).unwrap();
+        assert_eq!(commits.len(), 17);
+        assert_eq!(repo.range_end(&early).unwrap(), commits.last().unwrap().sha);
+        assert!(
+            repo.show_file(&repo.range_end(&early).unwrap(), "src/server/routes.rs")
+                .unwrap()
+                .is_none()
+        );
+        let too_early = RangeSpec {
+            until: Some("2020-01-01".to_string()),
+            ..RangeSpec::default()
+        };
+        assert!(
+            repo.range_end(&too_early)
+                .unwrap_err()
+                .to_string()
+                .contains("no commits at or before")
+        );
+
+        // --path keeps only commits touching it.
+        let docs = RangeSpec {
+            paths: vec!["docs".to_string()],
+            ..RangeSpec::default()
+        };
+        assert_eq!(repo.log(&docs).unwrap().len(), 2);
+        assert!(
+            repo.resolve("no-such-rev")
+                .unwrap_err()
+                .to_string()
+                .contains("does not exist")
+        );
+    }
 }

@@ -181,7 +181,8 @@ pub fn check_narration(repo: &Repo, scene: &Scene, narration: &str, wpm: u32) ->
     }
     let words = word_count(narration) as f64;
     let planned = scene.target_duration_s * f64::from(wpm) / 60.0;
-    if planned > 0.0 && !(0.5 * planned..=1.5 * planned).contains(&words) {
+    // Only a gross miss is refused; a near miss gets advice after writing.
+    if planned > 0.0 && !(0.4 * planned..=1.8 * planned).contains(&words) {
         problems.push(format!(
             "the narration has {words:.0} words; write about {planned:.0} (between {:.0} and {:.0})",
             0.7 * planned,

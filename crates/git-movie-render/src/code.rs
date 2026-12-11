@@ -253,6 +253,18 @@ mod tests {
     }
 
     #[test]
+    fn bundled_themes_include_the_defaults() {
+        let names = theme_names();
+        // The dark default and the one `theme: light` switches to.
+        assert!(
+            names.contains(&"base16-ocean.dark".to_string()),
+            "{names:?}"
+        );
+        assert!(names.contains(&"InspiredGitHub".to_string()), "{names:?}");
+        assert_eq!(names.len(), 7, "the README lists these: {names:?}");
+    }
+
+    #[test]
     fn unknown_language_or_theme_is_plain() {
         let lines = highlight("a\nb\n", "notes.unknownext", "base16-ocean.dark", WHITE);
         assert_eq!(

@@ -289,7 +289,8 @@ impl Repo {
         Ok(self.git(&argv)?.trim().parse().unwrap_or(0))
     }
 
-    /// The full sha the range ends at: `--to`, else `--branch`, else HEAD.
+    /// The full sha the range ends at: `--to`, else `--branch`, else HEAD;
+    /// with `--until`, the last commit on that line at or before the date.
     pub fn range_end(&self, range: &RangeSpec) -> Result<String> {
         let rev = range
             .to
@@ -299,7 +300,15 @@ impl Repo {
         if !self.has_commits() {
             bail!("repository {} has no commits", self.spec);
         }
-        self.resolve(rev)
+        let tip = self.resolve(rev)?;
+        let Some(until) = &range.until else {
+            return Ok(tip);
+        };
+        let before = self.git(&["rev-list", "-1", &format!("--until={until}"), &tip])?;
+        match before.trim() {
+            "" => bail!("no commits at or before --until {until} in {}", self.spec),
+            sha => Ok(sha.to_string()),
+        }
     }
 
     /// Count lines matching `pattern` (extended regex) per file at `rev`.
