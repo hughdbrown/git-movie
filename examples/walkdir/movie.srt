@@ -1,0 +1,136 @@
+1
+00:00:00,400 --> 00:00:05,505
+walkdir is a Rust library for walking a directory tree, entry by entry, for Rust
+
+2
+00:00:05,505 --> 00:00:06,207
+developers.
+
+3
+00:00:06,207 --> 00:00:11,458
+Its first README, in twenty fifteen, called it a work in progress, destined for the
+
+4
+00:00:11,458 --> 00:00:12,787
+standard file module.
+
+5
+00:00:12,787 --> 00:00:17,496
+Recursion arrived three days later. A custom entry type followed within the week.
+
+6
+00:00:18,700 --> 00:00:22,641
+From late twenty sixteen, the work turned to documentation and Windows.
+
+7
+00:00:22,641 --> 00:00:26,527
+The commit rate rose from about one and a half a month to nearly five.
+
+8
+00:00:26,527 --> 00:00:31,124
+The Windows libraries were moved under a section that applies only to Windows
+
+9
+00:00:31,124 --> 00:00:34,468
+builds. After February twenty eighteen, activity slowed.
+
+10
+00:00:35,700 --> 00:00:41,156
+In May twenty nineteen, one commit, titled feat, exclamation mark, rewrite the
+
+11
+00:00:41,156 --> 00:00:43,534
+entire crate, rebuilt the library.
+
+12
+00:00:43,534 --> 00:00:47,665
+It added about seventeen thousand lines and removed nearly three thousand.
+
+13
+00:00:47,665 --> 00:00:52,020
+Git dates it the seventh of May, though its manifest looks newer, so that date
+
+14
+00:00:52,020 --> 00:00:52,970
+deserves caution.
+
+15
+00:00:52,970 --> 00:00:56,481
+The new Windows code opens a directory without following links.
+
+16
+00:00:56,481 --> 00:01:00,995
+It then checks the open handle rather than the path, and rejects anything that is
+
+17
+00:01:00,995 --> 00:01:01,886
+not a directory.
+
+18
+00:01:03,100 --> 00:01:07,388
+On Windows, a file is deleted through its open handle, not its path.
+
+19
+00:01:07,388 --> 00:01:09,911
+The code marks that handle for deletion.
+
+20
+00:01:09,911 --> 00:01:14,830
+If access is denied, as with read-only files, it retries with POSIX rules that
+
+21
+00:01:14,830 --> 00:01:16,469
+ignore the read-only flag.
+
+22
+00:01:16,469 --> 00:01:20,252
+On Unix, a directory descriptor becomes a C directory stream.
+
+23
+00:01:20,252 --> 00:01:25,461
+That stream takes ownership of the descriptor, and a wrapper stops Rust closing it a
+
+24
+00:01:25,461 --> 00:01:26,205
+second time.
+
+25
+00:01:27,433 --> 00:01:31,424
+After the January twenty twenty release, commits nearly stopped.
+
+26
+00:01:31,424 --> 00:01:36,189
+Fourteen followed in four and a half years, mostly small additions and upkeep.
+
+27
+00:01:36,189 --> 00:01:41,015
+Then almost two years passed, until work resumed in November twenty twenty-six.
+
+28
+00:01:42,233 --> 00:01:45,836
+The version moved from two point five point one to three point oh.
+
+29
+00:01:45,836 --> 00:01:48,457
+The commit messages give no reason for the jump.
+
+30
+00:01:48,457 --> 00:01:53,049
+The build step sets a floor of two open handles when links are followed, and one
+
+31
+00:01:53,049 --> 00:01:55,920
+otherwise. A kept parent handle gives up one slot.
+
+32
+00:01:55,920 --> 00:02:00,283
+The limit is then raised to that floor, so the walk can always open the next
+
+33
+00:02:00,283 --> 00:02:00,857
+directory.
+
+34
+00:02:00,857 --> 00:02:04,847
+In all, one hundred ninety-six commits by forty-two authors.
+
