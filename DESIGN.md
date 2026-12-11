@@ -330,3 +330,23 @@ license, which allows redistribution).
 4. Script: format, per-scene regeneration, edit-safety.
 5. Film: canvas, visuals, TTS, ffmpeg, the smoke test with `--no-audio`.
 6. `all`, `doctor`, README, justfile.
+
+## 11. Changes made after running against real models
+
+- **Concurrency:** a backend says how many requests it takes at once: 1 for
+  a local server (it queues the rest, and the wait counts against each
+  request's timeout), 4 otherwise.
+- **`body` passthrough:** every field of `body` in `llm.json` is sent with
+  each request, so a reasoning model can be given `reasoning_effort`.
+- **Cut-off replies:** a reply that stops at the token cap before it is
+  complete JSON fails the stage at once. Retrying costs the same and ends
+  the same way.
+- **Schemas on the wire:** `$schema` and `$id` are removed before a schema
+  is sent. The claude CLI refuses a schema that names a draft URL.
+- **Default voice:** the system voice, not a named one. `say -v NAME` falls
+  back without an error when the voice is not installed.
+- **`--until`** moves the end of the range, so the "end state" is the state
+  at that date.
+- **`git-movie fixture DIR`** creates the demo repository the tests use.
+- **Script length:** a narration is refused only when it is under 0.4× or
+  over 1.8× its planned words. Nearer misses are written, with advice.
