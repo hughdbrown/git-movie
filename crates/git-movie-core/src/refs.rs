@@ -149,6 +149,49 @@ pub fn check_text(repo: &Repo, text: &str) -> Result<Vec<String>> {
     Ok(problems)
 }
 
+/// Check the refs inside a JSON reply: every string is scanned, and every
+/// string under an `evidence`, `ref` or `location` key must be exactly one
+/// ref. Problems come back as text, ready to hand to the model.
+pub fn check_value(repo: &Repo, value: &serde_json::Value) -> Vec<String> {
+    fn walk(value: &serde_json::Value, key: &str, strict: &mut Vec<String>, all: &mut String) {
+        match value {
+            serde_json::Value::String(text) => {
+                if matches!(key, "evidence" | "ref" | "location") {
+                    strict.push(text.clone());
+                }
+                all.push_str(text);
+                all.push('\n');
+            }
+            serde_json::Value::Array(items) => {
+                items.iter().for_each(|item| walk(item, key, strict, all))
+            }
+            serde_json::Value::Object(map) => map.iter().for_each(|(k, v)| walk(v, k, strict, all)),
+            _ => {}
+        }
+    }
+    let (mut strict, mut all) = (Vec::new(), String::new());
+    walk(value, "", &mut strict, &mut all);
+    let mut problems: Vec<String> = strict
+        .iter()
+        .filter(|text| parse_one(text).is_none())
+        .map(|text| {
+            format!("{text:?} is not a ref: use [sha] or [path@sha] or [path:START-END@sha]")
+        })
+        .collect();
+    let mut seen = std::collections::HashSet::new();
+    for located in extract(&all) {
+        if !seen.insert(located.reference.clone()) {
+            continue;
+        }
+        match check(repo, &located.reference) {
+            Ok(None) => {}
+            Ok(Some(problem)) => problems.push(problem),
+            Err(e) => problems.push(format!("{}: {e}", located.reference)),
+        }
+    }
+    problems
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

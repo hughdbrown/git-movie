@@ -104,13 +104,17 @@ subtitles.
    module-share distribution of the `w` buckets before and after each
    boundary (`w = max(2, n/10)`). A Poisson log-rate ratio does the same for
    the commit rate, and a vocabulary JSD for the message terms. Each score is
-   normalized by its median. A boundary is a change point when it is a local
-   maximum, at least `w` from the previous one, and its combined score is ≥ 3
-   times the median. This is explainable: every point reports which signal
+   normalized by its median, which is never taken below a floor (0.05 for a
+   JSD, 0.25 for the log rate ratio) so that a nearly flat series does not
+   turn its own noise into change points. A boundary is a change point when
+   it is a local maximum, at least `w` from the previous one, and its
+   strongest normalized signal is ≥ 3. This is explainable: every point reports which signal
    drove it, and the top modules or terms before and after it.
 5. **Bursts:** for each module, a robust z-score of churn per bucket,
    `(x - median) / (1.4826·MAD)`. A burst is a run of buckets with z ≥ 3.5 and
-   share ≥ 15%, merged across gaps of one bucket.
+   share ≥ 15%, merged across gaps of one bucket. Runs longer than
+   `max(3, n/8)` buckets (a phase, not a burst) and runs under 2% of all
+   changed lines are dropped.
 6. **Trends:** a Mann-Kendall test on each module's share series (|Z| ≥ 1.96,
    at least 6 buckets), with Sen's slope as the size: "rising" or "fading".
 7. **Vocabulary:** Unicode-aware tokens with English stopwords removed. Each
@@ -134,7 +138,8 @@ subtitles.
     sampled. The output says so in the front matter and the caveats.
 
 ### 2b. LLM interpretation (map-reduce)
-- **map**, one call per phase chunk (≤ 150 commits): the subjects, shas,
+- **map**, at most 4 calls per phase (150 to 600 commits each; a larger
+  phase is sampled evenly and the caveats say so): the subjects, shas,
   touched modules, and diffstat. Commits with poor messages (message has
   fewer than 3 informative tokens) get their file list and numstat instead,
   which is the diff-based fallback. Output: themes, features touched

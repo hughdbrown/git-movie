@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "storyarc reduce reply: the interpretation of the whole range",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["purpose", "phases", "features", "turning_points", "bursts", "trends", "narrative_arc", "facts", "inferences", "caveats"],
+  "properties": {
+    "purpose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "evidence", "shift"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "evidence": { "$ref": "#/$defs/evidence" },
+        "shift": { "type": "string" }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "start", "end", "theme", "modules", "features", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^P[0-9]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "start": { "$ref": "#/$defs/date" },
+          "end": { "$ref": "#/$defs/date" },
+          "theme": { "type": "string", "minLength": 1 },
+          "modules": { "type": "array", "items": { "type": "string" } },
+          "features": { "type": "array", "items": { "type": "string" } },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "description", "introduced", "intensified", "changed", "removed", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^F[0-9]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "introduced": { "type": "string" },
+          "intensified": { "type": "array", "items": { "type": "string" } },
+          "changed": { "type": "array", "items": { "type": "string" } },
+          "removed": { "type": "string" },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "turning_points": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "date", "before", "after", "inference", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^T[0-9]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "date": { "$ref": "#/$defs/date" },
+          "before": { "type": "string" },
+          "after": { "type": "string" },
+          "inference": { "type": "boolean" },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "bursts": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "what", "when", "why", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^B[0-9]+$" },
+          "what": { "type": "string", "minLength": 1 },
+          "when": { "type": "string" },
+          "why": { "type": "string" },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "trends": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "what", "direction", "why", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^R[0-9]+$" },
+          "what": { "type": "string", "minLength": 1 },
+          "direction": { "enum": ["rising", "fading", "steady"] },
+          "why": { "type": "string" },
+          "evidence": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "narrative_arc": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "phases", "summary"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^ACT[0-9]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "phases": { "type": "array", "items": { "type": "string", "pattern": "^P[0-9]+$" } },
+          "summary": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "facts": { "type": "array", "items": { "type": "string" } },
+    "inferences": { "type": "array", "items": { "type": "string" } },
+    "caveats": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^\\[[^\\[\\]]+\\]$" }
+    }
+  }
+}

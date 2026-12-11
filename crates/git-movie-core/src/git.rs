@@ -24,6 +24,8 @@ pub struct Repo {
     spec: String,
     /// `(rev, path)` → line count, or `None` when absent. Ref checks repeat.
     line_counts: Mutex<HashMap<(String, String), Option<usize>>>,
+    /// rev → whether it names a commit.
+    commits: Mutex<HashMap<String, bool>>,
 }
 
 /// One file touched by a commit, from `--numstat`.
@@ -119,6 +121,7 @@ impl Repo {
             path,
             spec: spec.to_string(),
             line_counts: Mutex::new(HashMap::new()),
+            commits: Mutex::new(HashMap::new()),
         };
         repo.git(&["rev-parse", "--git-dir"])
             .with_context(|| format!("{spec} is not a git repository"))?;
@@ -167,7 +170,15 @@ impl Repo {
 
     /// Whether `rev` names a commit.
     pub fn commit_exists(&self, rev: &str) -> bool {
-        self.resolve(rev).is_ok()
+        if let Some(hit) = self.commits.lock().expect("commit cache poisoned").get(rev) {
+            return *hit;
+        }
+        let exists = self.resolve(rev).is_ok();
+        self.commits
+            .lock()
+            .expect("commit cache poisoned")
+            .insert(rev.to_string(), exists);
+        exists
     }
 
     /// The text of `path` at `rev`: `None` when it does not exist, is binary,

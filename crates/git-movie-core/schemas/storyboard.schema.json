@@ -1,0 +1,913 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hughdbrown/git-movie/storyboard.schema.json",
+  "title": "git-movie storyboard.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "repo",
+    "to_sha",
+    "target_length_s",
+    "scenes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "repo": {
+      "type": "string"
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "since": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "to_sha": {
+      "type": "string"
+    },
+    "exclude": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "redact": {
+      "type": "boolean"
+    },
+    "storyarc_hash": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "tool_version": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "target_length_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "theme": {
+          "enum": [
+            "dark",
+            "light"
+          ]
+        },
+        "resolution": {
+          "type": "string",
+          "pattern": "^[0-9]+x[0-9]+$"
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "font_ui": {
+          "type": "string"
+        },
+        "font_code": {
+          "type": "string"
+        },
+        "code_max_lines": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 60
+        },
+        "syntax_theme": {
+          "type": "string"
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "bg": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "panel": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "fg": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "add": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "del": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "act",
+          "importance",
+          "narrative_purpose",
+          "narration_hint",
+          "evidence",
+          "visuals",
+          "target_duration_s"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^s[0-9]{2,3}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "act": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "importance": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "narrative_purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "narration_hint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\[[^\\[\\]]+\\]$"
+            }
+          },
+          "visuals": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "kind",
+                "params"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]+$"
+                },
+                "kind": {
+                  "enum": [
+                    "title_card",
+                    "text_card",
+                    "timeline",
+                    "churn_heatmap",
+                    "treemap_evolution",
+                    "code_view",
+                    "diff_view",
+                    "code_morph",
+                    "feature_lifeline",
+                    "architecture_diagram",
+                    "algorithm_explainer",
+                    "author_activity",
+                    "stats_counter",
+                    "quote_commit_message",
+                    "transition"
+                  ]
+                },
+                "params": {
+                  "type": "object"
+                },
+                "sync_to": {
+                  "type": "string",
+                  "pattern": "^cue:[A-Za-z0-9_-]+$"
+                },
+                "start": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "duration": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "title_card"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_title_card"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "text_card"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_text_card"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "timeline"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_timeline"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "churn_heatmap"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_churn_heatmap"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "treemap_evolution"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_treemap_evolution"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "code_view"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_code_view"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "diff_view"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_diff_view"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "code_morph"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_code_morph"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "feature_lifeline"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_feature_lifeline"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "architecture_diagram"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_architecture_diagram"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "algorithm_explainer"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_algorithm_explainer"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "author_activity"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_author_activity"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "stats_counter"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_stats_counter"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "quote_commit_message"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_quote_commit_message"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "transition"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "params": {
+                        "$ref": "#/$defs/params_transition"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "target_duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "params_title_card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtitle": {
+          "type": "string"
+        }
+      }
+    },
+    "params_text_card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines"
+      ],
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "params_timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "date",
+              "label"
+            ],
+            "properties": {
+              "date": {
+                "$ref": "#/$defs/date"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end",
+              "label"
+            ],
+            "properties": {
+              "start": {
+                "$ref": "#/$defs/date"
+              },
+              "end": {
+                "$ref": "#/$defs/date"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "params_code_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "path"
+      ],
+      "properties": {
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "path": {
+          "type": "string"
+        },
+        "lines": {
+          "$ref": "#/$defs/lines"
+        },
+        "highlight": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lines"
+          }
+        },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "line",
+              "text"
+            ],
+            "properties": {
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "params_diff_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "to",
+        "path"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/commit"
+        },
+        "to": {
+          "$ref": "#/$defs/commit"
+        },
+        "path": {
+          "type": "string"
+        },
+        "focus_lines": {
+          "$ref": "#/$defs/lines"
+        }
+      }
+    },
+    "params_code_morph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "steps"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "commit"
+            ],
+            "properties": {
+              "commit": {
+                "$ref": "#/$defs/commit"
+              },
+              "lines": {
+                "$ref": "#/$defs/lines"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "params_feature_lifeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "features"
+      ],
+      "properties": {
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "start"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "start": {
+                "$ref": "#/$defs/date"
+              },
+              "end": {
+                "$ref": "#/$defs/date"
+              },
+              "intensified": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/date"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "params_algorithm_explainer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "path",
+        "lines",
+        "steps"
+      ],
+      "properties": {
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "path": {
+          "type": "string"
+        },
+        "lines": {
+          "$ref": "#/$defs/lines"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lines": {
+                "$ref": "#/$defs/lines"
+              }
+            }
+          }
+        }
+      }
+    },
+    "params_stats_counter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stats"
+      ],
+      "properties": {
+        "stats": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "metric": {
+                "enum": [
+                  "commits",
+                  "authors",
+                  "lines_added",
+                  "lines_deleted",
+                  "modules",
+                  "days"
+                ]
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "required": [
+                  "metric"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "params_quote_commit_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit"
+      ],
+      "properties": {
+        "commit": {
+          "$ref": "#/$defs/commit"
+        }
+      }
+    },
+    "params_transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style"
+      ],
+      "properties": {
+        "style": {
+          "enum": [
+            "cut",
+            "fade",
+            "wipe"
+          ]
+        }
+      }
+    },
+    "params_churn_heatmap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "top": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "params_treemap_evolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "params_architecture_diagram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "compare_to": {
+          "$ref": "#/$defs/commit"
+        }
+      }
+    },
+    "params_author_activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    }
+  }
+}

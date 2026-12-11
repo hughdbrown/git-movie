@@ -13,6 +13,7 @@ pub mod progress;
 pub mod prompts;
 pub mod refs;
 pub mod script;
+pub mod stage;
 pub mod storyarc;
 pub mod storyboard;
 pub mod workdir;

@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "storyboard reply: the scenes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenes"
+  ],
+  "properties": {
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "act",
+          "importance",
+          "narrative_purpose",
+          "narration_hint",
+          "evidence",
+          "visuals"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^s[0-9]{2,3}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "act": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "importance": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "narrative_purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "narration_hint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\[[^\\[\\]]+\\]$"
+            }
+          },
+          "visuals": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "kind",
+                "params"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]+$"
+                },
+                "kind": {
+                  "enum": [
+                    "title_card",
+                    "text_card",
+                    "timeline",
+                    "churn_heatmap",
+                    "treemap_evolution",
+                    "code_view",
+                    "diff_view",
+                    "code_morph",
+                    "feature_lifeline",
+                    "architecture_diagram",
+                    "algorithm_explainer",
+                    "author_activity",
+                    "stats_counter",
+                    "quote_commit_message",
+                    "transition"
+                  ]
+                },
+                "params": {
+                  "type": "object"
+                },
+                "sync_to": {
+                  "type": "string",
+                  "pattern": "^cue:[A-Za-z0-9_-]+$"
+                },
+                "start": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "duration": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

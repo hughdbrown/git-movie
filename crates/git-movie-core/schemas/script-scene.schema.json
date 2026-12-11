@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "script reply: the narration of one scene",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["narration", "lexicon"],
+  "properties": {
+    "narration": { "type": "string", "minLength": 1 },
+    "lexicon": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["term", "say"],
+        "properties": {
+          "term": { "type": "string", "minLength": 1 },
+          "say": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

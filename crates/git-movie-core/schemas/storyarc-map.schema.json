@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "storyarc map reply: one chunk of commits summarized",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "themes", "features", "notable_commits"],
+  "properties": {
+    "summary": { "type": "string", "minLength": 1 },
+    "themes": { "type": "array", "items": { "type": "string" }, "maxItems": 6 },
+    "features": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "change", "note", "evidence"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "change": { "enum": ["introduced", "intensified", "changed", "removed"] },
+          "note": { "type": "string" },
+          "inferred": { "type": "boolean" },
+          "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ref" } }
+        }
+      }
+    },
+    "notable_commits": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "why"],
+        "properties": {
+          "ref": { "$ref": "#/$defs/ref" },
+          "why": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ref": { "type": "string", "pattern": "^\\[[^\\[\\]]+\\]$" }
+  }
+}

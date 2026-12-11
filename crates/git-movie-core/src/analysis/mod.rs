@@ -328,6 +328,8 @@ pub struct Analysis {
     pub api: ApiSurface,
     pub purpose_start: Vec<Doc>,
     pub purpose_end: Vec<Doc>,
+    /// Characters of a sha needed to tell the range's commits apart (≥ 7).
+    pub sha_len: usize,
     pub commits: Vec<CommitBrief>,
 }
 
@@ -338,6 +340,12 @@ impl Analysis {
             .iter()
             .rposition(|start| start.as_str() <= date)
             .unwrap_or_default()
+    }
+
+    /// A sha shortened for refs: 7 characters, or more when two commits
+    /// of the range would otherwise look the same.
+    pub fn short<'a>(&self, sha: &'a str) -> &'a str {
+        &sha[..sha.len().min(self.sha_len.max(7))]
     }
 
     pub fn total_churn_per_bucket(&self) -> Vec<u64> {
@@ -571,9 +579,21 @@ pub fn compute(
     let found = detect::strongest(
         detect::change_points(
             &[
-                ("module mix", detect::divergence_scores(&module_rows, n, w)),
-                ("commit rate", detect::rate_scores(&rate, w)),
-                ("vocabulary", detect::divergence_scores(&vocab_rows, n, w)),
+                (
+                    "module mix",
+                    detect::divergence_scores(&module_rows, n, w),
+                    detect::JSD_FLOOR,
+                ),
+                (
+                    "commit rate",
+                    detect::rate_scores(&rate, w),
+                    detect::RATE_FLOOR,
+                ),
+                (
+                    "vocabulary",
+                    detect::divergence_scores(&vocab_rows, n, w),
+                    detect::JSD_FLOOR,
+                ),
             ],
             w,
             3.0,
@@ -635,6 +655,7 @@ pub fn compute(
     let total: Vec<f64> = (0..n)
         .map(|t| module_rows.iter().map(|r| r[t]).sum())
         .collect();
+    let grand_total: f64 = total.iter().sum();
     let mut bursts = Vec::new();
     let mut trends = Vec::new();
     for (i, module) in modules.iter().enumerate() {
@@ -642,6 +663,12 @@ pub fn compute(
             continue;
         }
         for span in detect::bursts(&module_rows[i], &total, 3.5, 0.15) {
+            // A burst is short and matters: a long run is a phase or a
+            // trend, and a few lines in a quiet week are noise.
+            let lines: u64 = module_churn[i][span.start..=span.end].iter().sum();
+            if span.end - span.start + 1 > (n / 8).max(3) || (lines as f64) < 0.02 * grand_total {
+                continue;
+            }
             let mut inside: Vec<(&Commit, u64)> = commits
                 .iter()
                 .filter(|c| (span.start..=span.end).contains(&slot(c.time)))
@@ -667,7 +694,7 @@ pub fn compute(
                 end: end_day.to_string(),
                 peak_z: (span.peak_z * 10.0).round() / 10.0,
                 peak_share: (span.peak_share * 100.0).round() / 100.0,
-                lines: module_churn[i][span.start..=span.end].iter().sum(),
+                lines,
                 commits: inside.iter().take(3).map(|(c, _)| c.sha.clone()).collect(),
             });
         }
@@ -720,7 +747,7 @@ pub fn compute(
         })
         .collect();
     hotspots.sort_by(|a, b| b.churn.cmp(&a.churn).then(a.path.cmp(&b.path)));
-    hotspots.truncate(20);
+    hotspots.truncate(40);
 
     let mut ext_ranked: Vec<(String, Vec<u64>)> = ext_total.into_iter().collect();
     ext_ranked.sort_by_key(|(ext, row)| (std::cmp::Reverse(row.iter().sum::<u64>()), ext.clone()));
@@ -778,11 +805,31 @@ pub fn compute(
         api: ApiSurface::default(),
         purpose_start: Vec::new(),
         purpose_end: Vec::new(),
+        sha_len: unique_prefix_len(briefs.iter().map(|c| c.sha.as_str())),
         commits: briefs,
     })
 }
 
-fn truncate_chars(text: &str, max: usize) -> String {
+/// The shortest prefix length (at least 7) at which all `shas` differ.
+fn unique_prefix_len<'a>(shas: impl Iterator<Item = &'a str>) -> usize {
+    let mut sorted: Vec<&str> = shas.collect();
+    sorted.sort_unstable();
+    sorted
+        .windows(2)
+        .map(|pair| {
+            pair[0]
+                .bytes()
+                .zip(pair[1].bytes())
+                .take_while(|(a, b)| a == b)
+                .count()
+                + 1
+        })
+        .max()
+        .unwrap_or(7)
+        .max(7)
+}
+
+pub(crate) fn truncate_chars(text: &str, max: usize) -> String {
     match text.char_indices().nth(max) {
         Some((at, _)) => format!("{}\n[... truncated]", &text[..at]),
         None => text.to_string(),

@@ -81,6 +81,11 @@ pub fn rate_scores(counts: &[f64], w: usize) -> Vec<f64> {
     scores
 }
 
+/// Floor for divergence signals: a JSD of 0.05 between windows is noise.
+pub const JSD_FLOOR: f64 = 0.05;
+/// Floor for the rate signal: a log ratio of 0.25 is a 28% change.
+pub const RATE_FLOOR: f64 = 0.25;
+
 /// A detected change point.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChangePoint {
@@ -95,20 +100,26 @@ pub struct ChangePoint {
 /// Combine several per-boundary score series into change points.
 ///
 /// Each series is divided by its own median over the scored boundaries, so
-/// "3" means three times a typical boundary. A boundary is a change point
+/// "3" means three times a typical boundary, where typical is never taken
+/// to be less than the signal's floor (the third tuple field). A boundary is a change point
 /// when its strongest normalized signal is a local maximum within `w`, is
 /// at least `threshold`, and is at least `w` from the previous point.
-pub fn change_points(signals: &[(&str, Vec<f64>)], w: usize, threshold: f64) -> Vec<ChangePoint> {
-    let n = signals.iter().map(|(_, s)| s.len()).min().unwrap_or(0);
+pub fn change_points(
+    signals: &[(&str, Vec<f64>, f64)],
+    w: usize,
+    threshold: f64,
+) -> Vec<ChangePoint> {
+    let n = signals.iter().map(|(_, s, _)| s.len()).min().unwrap_or(0);
     if n < 2 * w {
         return Vec::new();
     }
     let normalized: Vec<(&str, Vec<f64>)> = signals
         .iter()
-        .map(|(name, scores)| {
+        .map(|(name, scores, floor)| {
             let scored: Vec<f64> = scores[w..=n - w].to_vec();
-            // A floor keeps a flat-zero series from dividing by nothing.
-            let base = median(&scored).max(0.02);
+            // The floor is the smallest score worth calling typical: without
+            // it a nearly flat series turns its own noise into change points.
+            let base = median(&scored).max(*floor);
             (*name, scores.iter().map(|s| s / base).collect())
         })
         .collect();
@@ -286,7 +297,7 @@ mod tests {
             .collect();
         let w = window_for(n);
         let scores = divergence_scores(&[a, b], n, w);
-        let points = change_points(&[("module mix", scores)], w, 3.0);
+        let points = change_points(&[("module mix", scores, JSD_FLOOR)], w, 3.0);
         assert_eq!(points.len(), 1, "{points:?}");
         assert_eq!(points[0].index, 20);
         assert_eq!(points[0].signals, vec!["module mix"]);
@@ -301,7 +312,17 @@ mod tests {
         let w = window_for(n);
         let mix = divergence_scores(&[a.clone(), b], n, w);
         let rate = rate_scores(&a, w);
-        assert!(change_points(&[("module mix", mix), ("commit rate", rate)], w, 3.0).is_empty());
+        assert!(
+            change_points(
+                &[
+                    ("module mix", mix, JSD_FLOOR),
+                    ("commit rate", rate, RATE_FLOOR)
+                ],
+                w,
+                3.0
+            )
+            .is_empty()
+        );
     }
 
     /// The commit rate jumps tenfold at bucket 15.
@@ -317,14 +338,33 @@ mod tests {
             })
             .collect();
         let w = window_for(counts.len());
-        let points = change_points(&[("commit rate", rate_scores(&counts, w))], w, 3.0);
+        let points = change_points(
+            &[("commit rate", rate_scores(&counts, w), RATE_FLOOR)],
+            w,
+            3.0,
+        );
         assert_eq!(points.len(), 1, "{points:?}");
         assert_eq!(points[0].index, 15);
     }
 
+    /// A small wobble in a steady rate (5 → 6 a week) is not a change.
+    #[test]
+    fn a_small_rate_wobble_is_not_a_change_point() {
+        let counts: Vec<f64> = (0..30).map(|t| if t < 15 { 5.0 } else { 6.0 }).collect();
+        let w = window_for(counts.len());
+        assert!(
+            change_points(
+                &[("commit rate", rate_scores(&counts, w), RATE_FLOOR)],
+                w,
+                3.0
+            )
+            .is_empty()
+        );
+    }
+
     #[test]
     fn too_short_for_change_points() {
-        assert!(change_points(&[("x", vec![1.0, 2.0, 3.0])], 2, 3.0).is_empty());
+        assert!(change_points(&[("x", vec![1.0, 2.0, 3.0], 0.1)], 2, 3.0).is_empty());
     }
 
     #[test]
