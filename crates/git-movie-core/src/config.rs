@@ -25,7 +25,7 @@ pub fn home_dir() -> Result<PathBuf> {
 pub struct TtsConfig {
     /// Which [`TtsProvider`](../../git_movie_render/tts) to use.
     pub provider: String,
-    /// A voice from `say -v '?'`.
+    /// A voice from `say -v '?'`. Empty means the system's default voice.
     pub voice: String,
     /// Speaking rate in words per minute, passed to `say -r`.
     pub rate: u32,
@@ -35,7 +35,7 @@ impl Default for TtsConfig {
     fn default() -> Self {
         Self {
             provider: "say".to_string(),
-            voice: "Samantha".to_string(),
+            voice: String::new(),
             rate: 175,
         }
     }
@@ -102,7 +102,7 @@ pub const STARTER_CONFIG: &str = r#"// git-movie settings. The models are in llm
 {
   "tts": {
     "provider": "say",      // macOS `say`
-    "voice": "Samantha",    // any voice from: say -v '?'
+    "voice": "",            // "" is the system voice; or a name from: say -v '?'
     "rate": 175             // words per minute
   },
   "wpm": 150,               // used to estimate narration length
