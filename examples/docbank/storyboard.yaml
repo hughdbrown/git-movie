@@ -1,0 +1,645 @@
+# git-movie storyboard. Input of `git-movie script` and `git-movie film`.
+# Schema: crates/git-movie-core/schemas/storyboard.schema.json (see README, "storyboard.yaml").
+# Safe to edit: titles, hints, importance, target_duration_s, the style block,
+# and each scene's visuals (add, remove, reorder, change params and timing).
+# Keep scene ids unique: script.md segments are matched to scenes by id.
+# Every commit, path and line range is checked against the repository.
+version: 1
+repo: /Users/hughbrown/workspace/kenn-io/docbank
+range: {}
+to_sha: bf3b7dba9f4ff4404d967ab8c9dd721a4e8fc7fa
+redact: false
+storyarc_hash: 80ab4aa98a84103d1dc31cdc8217075c6b1fb916967d26f25da5b45fe1869d41
+generated_at: 2026-12-12T02:50:30Z
+tool_version: 0.1.0
+model: spark/qwen4:35b-a3b
+target_length_s: 300.0
+style:
+  theme: dark
+  resolution: 1920x1080
+  fps: 30
+  font_ui: DejaVu Sans
+  font_code: DejaVu Sans Mono
+  code_max_lines: 18
+  syntax_theme: base16-ocean.dark
+  colors:
+    bg: '#0f1419'
+    panel: '#1a2028'
+    fg: '#e6e6e6'
+    muted: '#8a94a3'
+    accent: '#f2b84b'
+    add: '#5fbf77'
+    del: '#e0626b'
+scenes:
+- id: s01
+  title: 'Docbank: Fourteen Days to a Document System'
+  act: ACT1
+  phase: P1
+  importance: 3
+  target_duration_s: 18.5
+  narrative_purpose: The viewer knows what docbank is and what they are about to see.
+  narration_hint: 'Introduce docbank as a local-first document archive. Show the project''s identity: immutable content, virtual tree, CLI and HTTP API. Mention the 14-day birth sprint and the two authors.'
+  evidence:
+  - '[e6644d9]'
+  - '[2e1fd6e]'
+  - '[f64cc15]'
+  - '[5046ff7]'
+  - '[1588598]'
+  - '[2aa7e5b]'
+  visuals:
+  - id: v1
+    kind: title_card
+    params:
+      subtitle: A local-first document archive, built in fourteen days
+      title: Docbank
+  - id: v2
+    kind: stats_counter
+    params:
+      stats:
+      - label: Commits
+        value: 102
+      - label: Lines added
+        value: 87928
+      - label: Public definitions
+        value: 696
+      - label: Days
+        value: 14
+  - id: v3
+    kind: timeline
+    params:
+      markers:
+      - date: 2026-07-06
+        label: Design spec
+      - date: 2026-07-08
+        label: Core implementation
+      - date: 2026-07-12
+        label: Expansion begins
+      - date: 2026-07-20
+        label: Stable release
+      phases:
+      - end: 2026-07-10
+        label: Genesis
+        start: 2026-07-06
+      - end: 2026-07-20
+        label: Expansion
+        start: 2026-07-12
+- id: s02
+  title: 'Genesis: From Spec to Software'
+  act: ACT1
+  phase: P1
+  importance: 3
+  target_duration_s: 18.5
+  narrative_purpose: The viewer understands the project started with a written specification, then executed it rapidly.
+  narration_hint: Explain the spec-first methodology. The design spec landed on day one, then core implementation followed two days later. Show the initial commit that created the virtual tree, blob store, ingest pipeline, and CLI.
+  evidence:
+  - '[e6644d9]'
+  - '[2e1fd6e]'
+  visuals:
+  - id: v1
+    kind: quote_commit_message
+    params:
+      commit: e6644d9
+  - id: v2
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/store/write.go
+      to: 2e1fd6e
+  - id: v3
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/blob/blob.go
+      to: 2e1fd6e
+- id: s03
+  title: The Daemon-First Rewrite
+  act: ACT1
+  phase: P1
+  importance: 4
+  target_duration_s: 24.5
+  narrative_purpose: The viewer sees the architectural pivot from flat commands to a daemon-first system with API and client layers.
+  narration_hint: 'Describe the daemon-first restructuring. The team deleted the old plan files and replaced them with a new architecture: API server, client library, config, and update modules. Show the massive diff that reorganized the project.'
+  evidence:
+  - '[f64cc15]'
+  - '[5046ff7]'
+  visuals:
+  - id: v1
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/client/client.go
+      to: f64cc15
+  - id: v2
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/api/server_test.go
+      to: f64cc15
+- id: s04
+  title: Release Readiness
+  act: ACT1
+  phase: P1
+  importance: 2
+  target_duration_s: 12.0
+  narrative_purpose: The viewer knows the team prepared for release and laid the groundwork for packed storage before the expansion phase.
+  narration_hint: Cover the release preparation and packed-storage foundation. Scripts for changelog and release automation were added, and the packed-storage architecture was documented, setting the stage for the expansion phase.
+  evidence:
+  - '[1588598]'
+  - '[2aa7e5b]'
+  visuals:
+  - id: v1
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: scripts/release.sh
+      to: '1588598'
+  - id: v2
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: docs/architecture/packed-storage.md
+      to: 2aa7e5b
+- id: s05
+  title: 'Turning Point: The 15× Surge'
+  act: ACT2
+  phase: P2
+  importance: 5
+  target_duration_s: 30.5
+  narrative_purpose: The viewer understands the project hit a critical inflection point, shifting from planning to rapid feature implementation.
+  narration_hint: Mark the turning point on July 12. The commit rate jumped 15x. Packed storage was adopted, backup authority was defined, and the project entered its most intense period. Show the timeline with the change point highlighted.
+  evidence:
+  - '[642f5a1]'
+  - '[473fbeb]'
+  - '[8eabd4f]'
+  visuals:
+  - id: v1
+    kind: timeline
+    params:
+      markers:
+      - date: 2026-07-12
+        label: 15× commit rate surge
+      - date: 2026-07-13
+        label: Windows support
+      - date: 2026-07-15
+        label: Content versions
+      - date: 2026-07-16
+        label: Audit born
+      - date: 2026-07-17
+        label: Audit burst
+      - date: 2026-07-20
+        label: Apache 2.0
+      phases:
+      - end: 2026-07-10
+        label: Genesis
+        start: 2026-07-06
+      - end: 2026-07-20
+        label: Expansion
+        start: 2026-07-12
+  - id: v2
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/store/pack_catalog.go
+      to: 642f5a1
+  - id: v3
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/backupapp/app.go
+      to: 473fbeb
+- id: s06
+  title: Feature Lifeline
+  act: ACT2
+  phase: P2
+  importance: 3
+  target_duration_s: 18.5
+  narrative_purpose: The viewer sees the full breadth of features built during expansion and how the work concentrated into the store module.
+  narration_hint: Show the feature lifeline across the expansion phase. Each feature has a birth date and intensification points. The store module's share of work rose from 9% to 51% while docs fell from 50% to 9%.
+  evidence:
+  - '[642f5a1]'
+  - '[473fbeb]'
+  - '[8eabd4f]'
+  - '[ce7cde9]'
+  - '[ee5948e]'
+  - '[636eb9c]'
+  - '[30e7fd0]'
+  - '[cc52d0b]'
+  - '[c97799b]'
+  - '[92d324d]'
+  - '[a2ccd03]'
+  - '[bf3b7db]'
+  visuals:
+  - id: v1
+    kind: feature_lifeline
+    params:
+      features:
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-12
+        - 2026-07-17
+        name: Blob store
+        start: 2026-07-08
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-13
+        - 2026-07-16
+        - 2026-07-17
+        name: CLI
+        start: 2026-07-08
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-12
+        - 2026-07-17
+        name: Virtual tree
+        start: 2026-07-08
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-14
+        - 2026-07-19
+        name: Ingestion
+        start: 2026-07-08
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-12
+        - 2026-07-16
+        - 2026-07-17
+        name: HTTP API
+        start: 2026-07-09
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-13
+        name: Backup/restore
+        start: 2026-07-12
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-15
+        - 2026-07-17
+        - 2026-07-18
+        name: Content versioning
+        start: 2026-07-15
+      - end: 2026-07-20
+        intensified:
+        - 2026-07-16
+        - 2026-07-17
+        - 2026-07-18
+        name: Audited history
+        start: 2026-07-16
+  - id: v2
+    kind: stats_counter
+    params:
+      stats:
+      - label: Store share (early)
+        value: 9%
+      - label: Store share (late)
+        value: 51%
+      - label: Docs share (early)
+        value: 50%
+      - label: Docs share (late)
+        value: 9%
+- id: s07
+  title: 'Turning Point: Audit as Capstone'
+  act: ACT2
+  phase: P2
+  importance: 5
+  target_duration_s: 30.5
+  narrative_purpose: The viewer understands that audit became the dominant subsystem, tying together versioning, backup, and tamper-evidence.
+  narration_hint: 'Explain the second turning point: audit becomes the capstone feature. The audit module burst on July 17 with a z-score of 20.0. The store module absorbed 21,243 lines in two days as audit persistence required deep integration. Show the audit encoding commit and the store burst.'
+  evidence:
+  - '[ce7cde9]'
+  - '[ee5948e]'
+  - '[0fe176d]'
+  - '[636eb9c]'
+  visuals:
+  - id: v1
+    kind: quote_commit_message
+    params:
+      commit: ce7cde9
+  - id: v2
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/audit/encoding.go
+      to: ce7cde9
+  - id: v3
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/store/audit_initial_validate.go
+      to: ee5948e
+- id: s08
+  title: 'Algorithm: CopyVerified'
+  act: ACT2
+  phase: P2
+  importance: 4
+  target_duration_s: 24.5
+  narrative_purpose: The viewer understands how docbank guarantees content integrity on every download through a triple verification check.
+  narration_hint: 'Walk through the CopyVerified algorithm. It streams content while hashing with SHA-256, then checks three things: byte count matches expected size, computed hash matches stored blob hash, and the daemon''s Content-Digest trailer matches. Any mismatch is an integrity error. This triple-check is the mechanism that makes the archive trustworthy.'
+  evidence:
+  - '[f64cc15]'
+  - '[fcc936d]'
+  - '[4b6a165]'
+  - '[608d9d8]'
+  - '[02495aa]'
+  - '[bf3b7db]'
+  visuals:
+  - id: v1
+    kind: algorithm_explainer
+    params:
+      commit: bf3b7db
+      lines:
+      - 116
+      - 144
+      path: internal/client/client.go
+      steps:
+      - lines:
+        - 116
+        - 119
+        text: Guard against nil streams
+      - lines:
+        - 120
+        - 124
+        text: Stream content through a MultiWriter that simultaneously hashes with SHA-256
+      - lines:
+        - 125
+        - 128
+        text: 'Check 1: byte count must match the catalog''s expected size'
+      - lines:
+        - 129
+        - 133
+        text: 'Check 2: computed SHA-256 hex must match the vault''s stored blob hash'
+      - lines:
+        - 134
+        - 142
+        text: 'Check 3: the daemon''s terminal Content-Digest trailer must match the locally computed RFC 9530 digest'
+      - lines:
+        - 143
+        - 144
+        text: All three checks pass — content is provably identical to what the vault holds
+- id: s09
+  title: 'Algorithm: ExportMetadata'
+  act: ACT2
+  phase: P2
+  importance: 4
+  target_duration_s: 24.5
+  narrative_purpose: The viewer understands how docbank serializes its full logical state into a canonical stream for backup and verification.
+  narration_hint: Explain ExportMetadata. It opens a pinned read-only SQLite transaction, validates the metadata state, then writes a deterministic JSONL stream covering vault header, blobs, nodes, ingests, content versions, provenance, watch sources, tags, assignments, extracted text, and audit records. The same export path serves both backup capture and validation.
+  evidence:
+  - '[aa19d84]'
+  - '[30e7fd0]'
+  - '[cc52d0b]'
+  - '[ee5948e]'
+  - '[07d107f]'
+  - '[52ca067]'
+  visuals:
+  - id: v1
+    kind: algorithm_explainer
+    params:
+      commit: bf3b7db
+      lines:
+      - 209
+      - 224
+      path: internal/store/metadata.go
+      steps:
+      - lines:
+        - 209
+        - 211
+        text: ExportMetadata writes a deterministic JSONL description of the vault's logical state
+      - lines:
+        - 212
+        - 215
+        text: Begin a pinned read-only metadata snapshot transaction
+      - lines:
+        - 216
+        - 219
+        text: Export the full state through the transaction's writer
+      - lines:
+        - 220
+        - 224
+        text: Close the snapshot and return — the same path is used for backup and validation
+- id: s10
+  title: 'Algorithm: Audit Scope Derivation'
+  act: ACT2
+  phase: P2
+  importance: 4
+  target_duration_s: 24.5
+  narrative_purpose: The viewer understands how docbank determines which nodes belong to an audit scope by replaying recorded topology history.
+  narration_hint: Walk through deriveInitialAuditMembersFromRecords. Starting from the enrollment target directory, it replays the recorded topology, builds a parent-child map, marks the target and descendants as members, then iteratively adopts trashed nodes whose original parent is already a member. It repeats until stable, then checks root-level coverage.
+  evidence:
+  - '[636eb9c]'
+  - '[0c421a5]'
+  - '[07d107f]'
+  - '[e181b34]'
+  - '[641f8fa]'
+  - '[02495aa]'
+  visuals:
+  - id: v1
+    kind: algorithm_explainer
+    params:
+      commit: bf3b7db
+      lines:
+      - 20
+      - 61
+      path: internal/store/audit_history_validate.go
+      steps:
+      - lines:
+        - 20
+        - 26
+        text: Replay the recorded audit topology to reconstruct the node graph
+      - lines:
+        - 27
+        - 30
+        text: Verify the enrollment target is a live directory
+      - lines:
+        - 31
+        - 36
+        text: Build a parent-to-children map from all replayed nodes
+      - lines:
+        - 37
+        - 38
+        text: Mark the target and all its descendants as audit members
+      - lines:
+        - 39
+        - 55
+        text: Iteratively adopt trashed nodes whose original parent is already a member, repeating until no new nodes are adopted
+      - lines:
+        - 56
+        - 61
+        text: If root-level enrollment, verify all extant nodes are covered, then return sorted members
+- id: s11
+  title: 'Algorithm: Node-Creation Replay'
+  act: ACT2
+  phase: P2
+  importance: 4
+  target_duration_s: 24.5
+  narrative_purpose: The viewer understands how docbank independently verifies that a recorded node-creation mutation is consistent with the audit state.
+  narration_hint: Walk through applyNodeCreation. It replays a node-creation audit record by validating the operation sequence, checking the mutation binds exactly one inherited enrollment baseline, verifying topology deltas, confirming the parent's pre-state, and advancing both scope chain and allocation counters. Each step cross-references multiple record types so no single record can be forged.
+  evidence:
+  - '[de822b3]'
+  - '[0c421a5]'
+  - '[07d107f]'
+  - '[afe5776]'
+  - '[e181b34]'
+  - '[0827cef]'
+  visuals:
+  - id: v1
+    kind: algorithm_explainer
+    params:
+      commit: bf3b7db
+      lines:
+      - 27
+      - 80
+      path: internal/store/audit_node_create_validate.go
+      steps:
+      - lines:
+        - 27
+        - 37
+        text: Validate the operation sequence is a positive audit integer
+      - lines:
+        - 38
+        - 47
+        text: Extract the operation UUID, verify the vault ID, and confirm the sequence number
+      - lines:
+        - 48
+        - 54
+        text: Validate the node-creation authority against baseline and topology records
+      - lines:
+        - 55
+        - 64
+        text: Validate attached metadata and event records for consistency
+      - lines:
+        - 65
+        - 70
+        text: Verify the parent change and mutation digests
+      - lines:
+        - 71
+        - 80
+        text: Advance the scope chain and allocation counters, then apply the creation state
+- id: s12
+  title: 'Identity: A Product Takes Shape'
+  act: ACT2
+  phase: P2
+  importance: 3
+  target_duration_s: 18.5
+  narrative_purpose: The viewer sees how docbank acquired its public identity and cross-platform reach.
+  narration_hint: 'Cover the identity milestones: Windows support on July 13, embeddable vaults on July 15, the pkg-to-vault rename on July 19, Apache 2.0 licensing on July 20, and the final stable commit. The project gained a public identity as a self-sovereign document system.'
+  evidence:
+  - '[c7deacf]'
+  - '[30e7fd0]'
+  - '[92d324d]'
+  - '[a2ccd03]'
+  - '[bf3b7db]'
+  visuals:
+  - id: v1
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: internal/winsecurity/security_windows.go
+      to: c7deacf
+  - id: v2
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: pkg/docbank.go
+      to: 30e7fd0
+  - id: v3
+    kind: diff_view
+    params:
+      focus_lines:
+      - 1
+      - 18
+      path: LICENSE
+      to: a2ccd03
+- id: s13
+  title: Where Docbank Stands
+  act: ACT3
+  phase: P2
+  importance: 3
+  target_duration_s: 18.5
+  narrative_purpose: The viewer understands docbank's final positioning and value proposition.
+  narration_hint: 'Show the final state: Apache 2.0 license, six-platform release artifacts, documentation at docbank.ai, and the tagline ''Your documents. Your agents. One system.'' The project emerged from its birth sprint as a credible alpha-stage product.'
+  evidence:
+  - '[a2ccd03]'
+  - '[bf3b7db]'
+  - '[9271d20]'
+  visuals:
+  - id: v1
+    kind: quote_commit_message
+    params:
+      commit: bf3b7db
+  - id: v2
+    kind: stats_counter
+    params:
+      stats:
+      - label: Commits
+        value: 102
+      - label: Lines added
+        value: 87928
+      - label: Modules
+        value: 24
+      - label: Public definitions
+        value: 696
+- id: s14
+  title: Closing
+  act: ACT3
+  importance: 2
+  target_duration_s: 12.0
+  narrative_purpose: The viewer leaves with a clear mental model of what docbank is and how it evolved.
+  narration_hint: 'Close with the arc: from a single design spec to a self-sovereign document system in fourteen days. Immutable content, deliberate lifecycle, verified backup, and audited history — all under the user''s control.'
+  evidence:
+  - '[e6644d9]'
+  - '[bf3b7db]'
+  visuals:
+  - id: v1
+    kind: timeline
+    params:
+      markers:
+      - date: 2026-07-06
+        label: Design spec
+      - date: 2026-07-08
+        label: Core implementation
+      - date: 2026-07-09
+        label: Daemon-first rewrite
+      - date: 2026-07-12
+        label: 15× surge begins
+      - date: 2026-07-16
+        label: Audit born
+      - date: 2026-07-17
+        label: Audit capstone burst
+      - date: 2026-07-20
+        label: Apache 2.0 — stable
+      phases:
+      - end: 2026-07-10
+        label: Genesis
+        start: 2026-07-06
+      - end: 2026-07-20
+        label: Expansion
+        start: 2026-07-12
+  - id: v2
+    kind: title_card
+    params:
+      subtitle: Your documents. Your agents. One system.
+      title: Docbank
