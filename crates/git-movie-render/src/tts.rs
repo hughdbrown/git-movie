@@ -19,6 +19,8 @@ pub trait TtsProvider: Send + Sync {
     fn settings_key(&self) -> String;
     /// The voice used when a segment names none; empty for the system's.
     fn default_voice(&self) -> &str;
+    /// The voices that can be named, for `git-movie config` to offer.
+    fn voices(&self) -> Result<Vec<String>>;
     /// Fail with a message the user can act on when the provider cannot
     /// run (program missing, voice not installed).
     fn check(&self, voice: &str) -> Result<()>;
@@ -40,9 +42,14 @@ impl MacSay {
             rate: config.rate,
         }
     }
+}
 
-    /// The names of the installed voices.
-    pub fn voices() -> Result<Vec<String>> {
+impl TtsProvider for MacSay {
+    fn name(&self) -> &str {
+        "say"
+    }
+
+    fn voices(&self) -> Result<Vec<String>> {
         let output = Command::new("say")
             .args(["-v", "?"])
             .output()
@@ -57,12 +64,6 @@ impl MacSay {
             })
             .collect())
     }
-}
-
-impl TtsProvider for MacSay {
-    fn name(&self) -> &str {
-        "say"
-    }
 
     fn settings_key(&self) -> String {
         format!("say|rate={}", self.rate)
@@ -73,7 +74,7 @@ impl TtsProvider for MacSay {
     }
 
     fn check(&self, voice: &str) -> Result<()> {
-        let voices = Self::voices()?;
+        let voices = self.voices()?;
         // An empty voice is the system's default, which always exists.
         if !voice.is_empty() && !voices.iter().any(|v| v == voice) {
             bail!(
@@ -177,7 +178,7 @@ impl TtsProvider for Kokoro {
         &self.voice
     }
 
-    fn check(&self, voice: &str) -> Result<()> {
+    fn voices(&self) -> Result<Vec<String>> {
         let list = self
             .hyperframes()
             .args(["--list", "--json"])
@@ -189,7 +190,16 @@ impl TtsProvider for Kokoro {
                 String::from_utf8_lossy(&list.stderr).trim()
             );
         }
-        if !String::from_utf8_lossy(&list.stdout).contains(&format!("\"id\":\"{voice}\"")) {
+        let voices: Vec<serde_json::Value> = serde_json::from_slice(&list.stdout)
+            .context("reading the voices from `npx hyperframes tts --list --json`")?;
+        Ok(voices
+            .iter()
+            .filter_map(|voice| voice["id"].as_str().map(str::to_string))
+            .collect())
+    }
+
+    fn check(&self, voice: &str) -> Result<()> {
+        if !self.voices()?.iter().any(|v| v == voice) {
             bail!(
                 "kokoro has no voice {voice:?}. List voices with `npx hyperframes tts --list`, and set `voice:` at the top of script.md or \"tts\": {{\"voice\": ...}} in config.json"
             );

@@ -3,6 +3,7 @@
 //! Four stages, each writing a file a person can edit before the next:
 //! `storyarc` → `storyboard` → `script` → `film`.
 
+mod configure;
 mod doctor;
 
 use std::path::{Path, PathBuf};
@@ -140,9 +141,10 @@ enum Command {
         /// Use this repository instead of the one storyarc.md names.
         #[arg(long, value_name = "PATH|URL")]
         repo: Option<String>,
-        /// Length of the film, e.g. 5m, 90s, 2m30s.
-        #[arg(long, default_value = "5m", value_name = "DURATION")]
-        target_length: String,
+        /// Length of the film, e.g. 5m, 90s, 2m30s. Default:
+        /// "target_length" in config.json (5m).
+        #[arg(long, value_name = "DURATION")]
+        target_length: Option<String>,
         #[arg(long, short, default_value = "storyboard.yaml", value_name = "FILE")]
         out: PathBuf,
         #[command(flatten)]
@@ -192,8 +194,10 @@ enum Command {
         repo: Option<String>,
         #[command(flatten)]
         range: Range,
-        #[arg(long, default_value = "5m", value_name = "DURATION")]
-        target_length: String,
+        /// Length of the film, e.g. 5m, 90s, 2m30s. Default:
+        /// "target_length" in config.json (5m).
+        #[arg(long, value_name = "DURATION")]
+        target_length: Option<String>,
         #[arg(long, default_value = "documentary", value_parser = script::TONES)]
         tone: String,
         #[command(flatten)]
@@ -209,6 +213,9 @@ enum Command {
         /// The directory to create; it must not exist or must be empty.
         dir: PathBuf,
     },
+    /// Choose the voice, the film length and the model by answering
+    /// questions; writes config.json.
+    Config,
     /// Check git, ffmpeg, text to speech and the model configuration.
     Doctor {
         /// Write starter config.json and llm.json if they do not exist.
@@ -334,7 +341,11 @@ fn run(cli: Cli) -> Result<()> {
             let session = Session::new(&common)?;
             let model = session.model()?;
             let options = storyboard::Options {
-                target_length_s: parse_duration_s(&target_length)?,
+                target_length_s: parse_duration_s(
+                    target_length
+                        .as_deref()
+                        .unwrap_or(&session.config.target_length),
+                )?,
             };
             storyboard::run(
                 &session.ctx(model.as_ref()),
@@ -399,7 +410,11 @@ fn run(cli: Cli) -> Result<()> {
             common,
         } => {
             let session = Session::new(&common)?;
-            let target_length_s = parse_duration_s(&target_length)?;
+            let target_length_s = parse_duration_s(
+                target_length
+                    .as_deref()
+                    .unwrap_or(&session.config.target_length),
+            )?;
             let repo = open_repo(&repo, &range, &session.workdir)?;
             let model = session.model()?;
             let ctx = session.ctx(model.as_ref());
@@ -454,6 +469,16 @@ fn run(cli: Cli) -> Result<()> {
             std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
             git_movie_core::fixture::build(&dir)?;
             println!("created the demo repository in {}", dir.display());
+        }
+        Command::Config => {
+            let home = config::home_dir()?;
+            configure::run(
+                &home,
+                Config::load(&home)?,
+                &mut std::io::stdin().lock(),
+                &mut std::io::stdout(),
+                &|tts, name| git_movie_render::tts::provider(tts, Some(name))?.voices(),
+            )?;
         }
         Command::Doctor {
             init,

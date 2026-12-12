@@ -27,6 +27,7 @@ git-movie storyboard storyarc.md                 -> storyboard.yaml  (LLM, schem
 git-movie script     storyboard.yaml             -> script.md        (LLM, one call per scene)
 git-movie film       storyboard.yaml script.md   -> movie.mp4 + .srt (tiny-skia frames -> ffmpeg; say)
 git-movie all <repo> --out DIR                   (the chain)
+git-movie config                                 (asks: voice, film length, model; writes config.json)
 git-movie doctor                                 (git, ffmpeg+libx264, say, kokoro, config, model)
 ```
 

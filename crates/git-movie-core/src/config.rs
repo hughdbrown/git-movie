@@ -57,6 +57,8 @@ pub struct Config {
     pub max_tokens: u32,
     /// Above this many commits the history is sampled evenly.
     pub max_commits: usize,
+    /// Length of a film when `--target-length` is not given, e.g. `5m`.
+    pub target_length: String,
 }
 
 impl Default for Config {
@@ -68,6 +70,7 @@ impl Default for Config {
             tail_s: 0.8,
             max_tokens: 16000,
             max_commits: 20000,
+            target_length: "5m".to_string(),
         }
     }
 }
@@ -96,25 +99,93 @@ impl Config {
         }
         serde_json::from_value(value).with_context(|| format!("{what}: invalid settings"))
     }
+
+    /// The text of `config.json` for these settings, with a comment on
+    /// every line. `git-movie config` and `doctor --init` write this.
+    pub fn render(&self) -> String {
+        let line = |indent: &str, key: &str, value: serde_json::Value, last: bool, note: &str| {
+            let setting = format!("\"{key}\": {value}{}", if last { "" } else { "," });
+            format!("{indent}{setting:<26} // {note}\n")
+        };
+        let tts = &self.tts;
+        [
+            "// git-movie settings. Change them with `git-movie config`, or here.\n".to_string(),
+            "// The models are in llm.json, beside this file.\n{\n  \"tts\": {\n".to_string(),
+            line(
+                "    ",
+                "provider",
+                tts.provider.as_str().into(),
+                false,
+                "\"say\" (macOS) or \"kokoro\" (local neural voice)",
+            ),
+            line(
+                "    ",
+                "voice",
+                tts.voice.as_str().into(),
+                false,
+                "\"\" is the provider's default; else a name from",
+            ),
+            format!(
+                "    {:<26} // say -v '?'  or  npx hyperframes tts --list\n",
+                ""
+            ),
+            line(
+                "    ",
+                "rate",
+                tts.rate.into(),
+                true,
+                "words per minute (say only)",
+            ),
+            "  },\n".to_string(),
+            line(
+                "  ",
+                "wpm",
+                self.wpm.into(),
+                false,
+                "used to estimate narration length",
+            ),
+            line(
+                "  ",
+                "lead_s",
+                self.lead_s.into(),
+                false,
+                "silence before each scene's narration",
+            ),
+            line(
+                "  ",
+                "tail_s",
+                self.tail_s.into(),
+                false,
+                "silence after it",
+            ),
+            line(
+                "  ",
+                "max_tokens",
+                self.max_tokens.into(),
+                false,
+                "cap on reply tokens per LLM call",
+            ),
+            line(
+                "  ",
+                "max_commits",
+                self.max_commits.into(),
+                false,
+                "histories longer than this are sampled",
+            ),
+            line(
+                "  ",
+                "target_length",
+                self.target_length.as_str().into(),
+                true,
+                "film length when --target-length is not given",
+            ),
+            "}\n".to_string(),
+        ]
+        .concat()
+    }
 }
 
 /// A commented starter `config.json`.
-pub const STARTER_CONFIG: &str = r#"// git-movie settings. The models are in llm.json, beside this file.
-{
-  "tts": {
-    "provider": "say",      // "say" (macOS) or "kokoro" (local neural voice)
-    "voice": "",            // "" is the provider's default; else a name from
-                            // say -v '?'  or  npx hyperframes tts --list
-    "rate": 175             // words per minute (say only)
-  },
-  "wpm": 150,               // used to estimate narration length
-  "lead_s": 0.4,            // silence before each scene's narration
-  "tail_s": 0.8,            // silence after it
-  "max_tokens": 16000,      // cap on reply tokens per LLM call
-  "max_commits": 20000      // histories longer than this are sampled
-}
-"#;
-
 /// A commented starter `llm.json`, in opencode's v2 format.
 pub const STARTER_LLM: &str = r#"// The models git-movie can use, in opencode's config format (v2).
 // A provider is a server or a subscription; each has models. Select one
@@ -155,10 +226,24 @@ mod tests {
     }
 
     #[test]
-    fn starter_config_parses_to_defaults() {
+    fn rendered_config_reads_back_the_same() {
         let tmp = tempfile::tempdir().unwrap();
-        std::fs::write(tmp.path().join(CONFIG_FILE), STARTER_CONFIG).unwrap();
-        assert_eq!(Config::load(tmp.path()).unwrap(), Config::default());
+        for config in [
+            Config::default(),
+            Config {
+                tts: TtsConfig {
+                    provider: "kokoro".into(),
+                    voice: "a \"quoted\" name".into(),
+                    rate: 200,
+                },
+                lead_s: 1.25,
+                target_length: "2m30s".into(),
+                ..Config::default()
+            },
+        ] {
+            std::fs::write(tmp.path().join(CONFIG_FILE), config.render()).unwrap();
+            assert_eq!(Config::load(tmp.path()).unwrap(), config);
+        }
     }
 
     #[test]

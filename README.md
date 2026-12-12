@@ -32,6 +32,7 @@ git-movie film       storyboard.yaml script.md -> movie.mp4        the video, pl
 ```sh
 just deploy                  # tests, release build, copy to ~/.local/bin
 git-movie doctor --init      # write ~/.git-movie/config.json and llm.json, then check everything
+git-movie config             # choose the voice, the film length and the model
 $EDITOR ~/.git-movie/llm.json   # point it at your model (see "Models")
 git-movie doctor --probe     # also ask the selected model for one word
 
@@ -174,9 +175,10 @@ Later stages read the repository and range from the file they are given;
 
 | Command | Its own flags |
 |---|---|
-| `storyboard [storyarc.md]` | `--target-length 5m` (also `90s`, `2m30s`) |
+| `storyboard [storyarc.md]` | `--target-length 5m` (also `90s`, `2m30s`; default from `config.json`) |
 | `script [storyboard.yaml]` | `--tone documentary\|technical\|casual`, `--scene ID`, `--storyarc FILE` |
-| `film [storyboard.yaml] [script.md]` | `--preview`, `--preview-scenes N`, `--scene ID`, `--no-audio`, `--subtitles`, `--tts NAME` |
+| `film [storyboard.yaml] [script.md]` | `--preview`, `--preview-scenes N`, `--scene ID`, `--no-audio`, `--subtitles`, `--tts NAME`, `--voice NAME` |
+| `config` | asks about the voice, the film length and the model, and saves the answers |
 | `doctor` | `--init` writes starter config files, `--probe` asks the model for one word |
 | `fixture DIR` | creates the 65-commit demo repository the tests use |
 
@@ -252,8 +254,43 @@ program does not fill is an error, not a silent blank.
 
 ## Settings
 
-`~/.git-movie/config.json` (comments allowed; a missing file means the
-defaults; an unknown key is an error):
+Run `git-movie config` to set these by answering questions. It shows what
+each setting can be (the two narration technologies, the voices of the one
+you pick, the models in `llm.json`); Enter keeps the current value:
+
+```text
+$ git-movie config
+Narration technology:
+  say     macOS speech. Nothing to install; sounds synthetic unless ...
+  kokoro  a neural voice that runs on this machine. Sounds natural; ...
+   1. say
+   2. kokoro
+Technology [say]: 2
+
+Voice of the narration (kokoro):
+   1. default
+   2. af_heart
+   ...
+   9. bm_george
+Voice [default]: 9
+
+Length of a film when --target-length is not given, e.g. 5m, 90s, 2m30s.
+Length [5m]:
+
+Model: writes the story, the storyboard and the narration.
+   1. claude-code/claude-sonnet-5
+   2. ollama/qwen3:latest
+Model [claude-code/claude-sonnet-5]:
+
+Wrote /Users/you/.git-movie/config.json.
+```
+
+It rewrites `config.json` with the standard comments (comments you added
+yourself are not kept) and changes only the `"model"` line of `llm.json`.
+
+The file it writes is `~/.git-movie/config.json` (or
+`$GIT_MOVIE_HOME/config.json`). It can also be edited by hand: comments
+are allowed, a missing file means the defaults, an unknown key is an error:
 
 ```jsonc
 {
@@ -267,7 +304,8 @@ defaults; an unknown key is an error):
   "lead_s": 0.4,         // silence before each scene's narration
   "tail_s": 0.8,         // silence after it
   "max_tokens": 16000,   // cap on reply tokens per model call
-  "max_commits": 20000   // longer histories are sampled evenly
+  "max_commits": 20000,  // longer histories are sampled evenly
+  "target_length": "5m"  // film length when --target-length is not given
 }
 ```
 
@@ -322,6 +360,7 @@ something wins:
    front matter, so a second speaker stays a second speaker.
 
 3. **`~/.git-movie/config.json`**, for every film you make from now on.
+   `git-movie config` sets it by asking, and lists the voices to pick from.
    `git-movie script` copies this into each new `script.md`:
 
    ```jsonc

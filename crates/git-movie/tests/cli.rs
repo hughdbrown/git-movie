@@ -73,6 +73,7 @@ fn help_for_every_command() {
             "{command} takes the common flags"
         );
     }
+    assert!(text.contains("config"), "top-level help lists config");
     let version = sandbox.run(&["--version"]);
     assert!(String::from_utf8_lossy(&version.stdout).starts_with("git-movie "));
 }

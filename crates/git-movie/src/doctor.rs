@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result};
-use git_movie_core::config::{CONFIG_FILE, Config, LLM_FILE, STARTER_CONFIG, STARTER_LLM};
+use git_movie_core::config::{CONFIG_FILE, Config, LLM_FILE, STARTER_LLM};
 use git_movie_core::llm::{self, Request};
 use git_movie_render::{ffmpeg, tts};
 use serde_json::json;
@@ -44,7 +44,7 @@ pub fn run(
     probe: bool,
 ) -> Result<bool> {
     if init {
-        write_starter(&home.join(CONFIG_FILE), STARTER_CONFIG)?;
+        write_starter(&home.join(CONFIG_FILE), &Config::default().render())?;
         write_starter(&home.join(LLM_FILE), STARTER_LLM)?;
     }
     let mut all = true;
