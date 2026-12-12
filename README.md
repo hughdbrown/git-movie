@@ -26,7 +26,8 @@ browser.
 
 The clips are from the film that the worked example below produced (its
 text files are in [`examples/walkdir/`](examples/walkdir/)). The video's
-source is in [`brag-output/`](brag-output/).
+source is in [`brag-output/`](brag-output/). Music: Sascha Ende, ende.app
+([CC BY 4.0](https://ende.app/en/standard-license)); sound effects are CC0.
 
 ## Requirements
 
