@@ -100,6 +100,10 @@ struct FilmArgs {
     /// script.md, else "tts.provider" in config.json.
     #[arg(long, value_name = "NAME")]
     tts: Option<String>,
+    /// The voice of the provider, for segments that name none. Default:
+    /// "voice" at the top of script.md, else "tts.voice" in config.json.
+    #[arg(long, value_name = "NAME")]
+    voice: Option<String>,
     /// Draw subtitles into the video. The .srt file is written either way.
     #[arg(long)]
     subtitles: bool,
@@ -296,6 +300,7 @@ fn film_options(args: &FilmArgs, scene: Option<String>, common: &Common) -> film
         no_audio: args.no_audio,
         subtitles: args.subtitles,
         tts: args.tts.clone(),
+        voice: args.voice.clone(),
         force: common.force,
         dry_run: common.dry_run,
     }

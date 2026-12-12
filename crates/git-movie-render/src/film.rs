@@ -50,6 +50,8 @@ pub struct Options {
     pub subtitles: bool,
     /// TTS provider name; default from `config.json`.
     pub tts: Option<String>,
+    /// The default voice for this run, in place of script.md's `voice`.
+    pub voice: Option<String>,
     /// Render every scene again, ignoring cached clips.
     pub force: bool,
     /// Validate, print the plan and the estimated length, render nothing.
@@ -340,7 +342,11 @@ pub fn run(
     let script_name = script_path.display().to_string();
     let script_text =
         std::fs::read_to_string(script_path).with_context(|| format!("reading {script_name}"))?;
-    let script = Script::parse(&script_text, &script_name)?;
+    let mut script = Script::parse(&script_text, &script_name)?;
+    // --voice stands in for script.md's `voice:` for this run.
+    if let Some(voice) = &options.voice {
+        script.front.voice.clone_from(voice);
+    }
     if script.front.storyboard_hash != hash_str(&board_text) {
         progress::warn(format!(
             "{board_name} changed since {script_name} was written; if scenes changed, run `git-movie script` again (or `--scene ID`)"

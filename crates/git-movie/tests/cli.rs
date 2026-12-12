@@ -371,6 +371,12 @@ fn the_script_names_the_speech_provider_and_the_flag_overrides_it() {
         from_script.contains("unknown TTS provider \"gramophone\""),
         "{from_script}"
     );
+    // --voice replaces the script's default voice, and is checked.
+    if have("npx") {
+        let voice =
+            stderr(&sandbox.run(&[&film[..], &["--tts", "kokoro", "--voice", "nobody"]].concat()));
+        assert!(voice.contains("kokoro has no voice \"nobody\""), "{voice}");
+    }
     let from_flag = stderr(&sandbox.run(&[&film[..], &["--tts", "abacus"]].concat()));
     assert!(
         from_flag.contains("unknown TTS provider \"abacus\""),

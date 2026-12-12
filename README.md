@@ -304,9 +304,35 @@ voice: bm_george
 
 To re-record a film with another voice, change those two lines and run
 `git-movie film` again. No model is called, and speech already made is
-reused from the cache. The order of precedence is: the `voice` of a
-segment, then the front matter, then `config.json`; `--tts` overrides the
-provider. A `script.md` without the two lines uses `config.json`.
+reused from the cache. A `script.md` without the two lines uses
+`config.json`.
+
+There are three places to choose a voice. The first one that says
+something wins:
+
+1. **The command line**, for one run, leaving the files alone:
+
+   ```sh
+   git-movie film --tts kokoro --voice am_michael --out movie-michael.mp4
+   ```
+
+2. **`script.md`**, for one film: `tts` and `voice` in the front matter,
+   as above. One segment can have its own voice in the comment under its
+   heading (`<!-- voice: bf_emma | ... -->`); that beats `--voice` and the
+   front matter, so a second speaker stays a second speaker.
+
+3. **`~/.git-movie/config.json`**, for every film you make from now on.
+   `git-movie script` copies this into each new `script.md`:
+
+   ```jsonc
+   "tts": { "provider": "kokoro", "voice": "af_heart" }
+   ```
+
+   The starter file selects `say` with the system voice, because that
+   works on any Mac with nothing installed. `say` sounds much better with
+   one of Apple's Enhanced or Premium voices, a free download in System
+   Settings → Accessibility → Spoken Content → System Voice → Manage
+   Voices; name it in `voice`.
 
 ## File formats
 
