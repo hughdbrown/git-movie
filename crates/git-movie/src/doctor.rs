@@ -59,28 +59,47 @@ pub fn run(
         Ok(version) => report(true, "ffmpeg", &format!("{version} (libx264, aac)")),
         Err(e) => report(false, "ffmpeg", &format!("{e}. `film` needs it")),
     };
-    all &= match tts::provider(&config.tts, None)
-        .and_then(|p| p.check(p.default_voice()).map(|()| p))
-    {
-        Ok(provider) => report(
-            true,
-            "text to speech",
-            &format!(
-                "{}, {}, {} words per minute",
-                provider.name(),
-                match provider.default_voice() {
-                    "" => "the system voice".to_string(),
-                    voice => format!("voice {voice}"),
-                },
-                config.tts.rate
-            ),
-        ),
-        Err(e) => report(
-            false,
-            "text to speech",
-            &format!("{e:#}. `film --no-audio` works without it"),
-        ),
-    };
+    // Every provider is checked, because a script.md can name any of
+    // them; only the one config.json selects has to work.
+    for name in ["say", "kokoro"] {
+        let selected = name == config.tts.provider;
+        let what = format!("text to speech ({name})");
+        match tts::provider(&config.tts, Some(name))
+            .and_then(|p| p.check(p.default_voice()).map(|()| p))
+        {
+            Ok(provider) => {
+                report(
+                    true,
+                    &what,
+                    &format!(
+                        "{}{}{}",
+                        match provider.default_voice() {
+                            "" => "the system voice".to_string(),
+                            voice => format!("voice {voice}"),
+                        },
+                        // Only `say` takes a rate.
+                        match name {
+                            "say" => format!(", {} words per minute", config.tts.rate),
+                            _ => String::new(),
+                        },
+                        if selected {
+                            ", selected in config.json"
+                        } else {
+                            ""
+                        }
+                    ),
+                );
+            }
+            Err(e) if selected => {
+                all &= report(
+                    false,
+                    &what,
+                    &format!("{e:#}. `film --no-audio` works without it"),
+                );
+            }
+            Err(e) => println!("  -  {what}: not set up (optional). {e:#}"),
+        }
+    }
     let config_path = home.join(CONFIG_FILE);
     report(
         true,

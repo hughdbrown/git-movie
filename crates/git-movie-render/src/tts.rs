@@ -1,12 +1,13 @@
-//! Text to speech behind a small interface, with macOS `say` as the one
-//! provider. Add a provider by implementing [`TtsProvider`] and naming it
-//! in [`provider`].
+//! Text to speech behind a small interface. The providers are macOS `say`
+//! and Kokoro (a local neural voice, run through `npx hyperframes tts`).
+//! Add a provider by implementing [`TtsProvider`] and naming it in
+//! [`provider`].
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use git_movie_core::config::TtsConfig;
+use git_movie_core::config::{TtsConfig, home_dir};
 
 /// Sample rate of every clip a provider writes: 16-bit mono PCM WAV.
 pub const SAMPLE_RATE: u32 = 22_050;
@@ -35,7 +36,7 @@ pub struct MacSay {
 impl MacSay {
     pub fn new(config: &TtsConfig) -> Self {
         Self {
-            voice: config.voice.clone(),
+            voice: configured_voice(config, "say", ""),
             rate: config.rate,
         }
     }
@@ -115,11 +116,153 @@ impl TtsProvider for MacSay {
     }
 }
 
-/// The provider named by `--tts`, else by `config.json`.
-pub fn provider(config: &TtsConfig, flag: Option<&str>) -> Result<Box<dyn TtsProvider>> {
-    match flag.unwrap_or(&config.provider) {
+/// config.json's voice belongs to config.json's provider: another
+/// provider would not know it, and gets `fallback`.
+fn configured_voice(config: &TtsConfig, provider: &str, fallback: &str) -> String {
+    if config.provider == provider && !config.voice.is_empty() {
+        config.voice.clone()
+    } else {
+        fallback.to_string()
+    }
+}
+
+/// Kokoro, a neural voice that runs on this machine, through the
+/// HyperFrames CLI: `npx hyperframes tts`. Needs Node's `npx` and a Python
+/// with `kokoro-onnx` and `soundfile`.
+// shortcut: one npx start (seconds) per uncached piece of narration; call
+// kokoro-onnx from one long-lived process if first renders get too slow.
+pub struct Kokoro {
+    voice: String,
+    python: Option<PathBuf>,
+}
+
+impl Kokoro {
+    pub const DEFAULT_VOICE: &str = "af_heart";
+
+    pub fn new(config: &TtsConfig) -> Self {
+        // kokoro-onnx often has no build for the newest system Python, so
+        // a virtual environment beside config.json is used when it exists.
+        let python = home_dir()
+            .ok()
+            .map(|home| home.join("kokoro/bin/python"))
+            .filter(|python| python.exists());
+        Self {
+            voice: configured_voice(config, "kokoro", Self::DEFAULT_VOICE),
+            python,
+        }
+    }
+
+    fn hyperframes(&self) -> Command {
+        let mut command = Command::new("npx");
+        command.args(["--yes", "hyperframes", "tts"]);
+        if let Some(python) = &self.python
+            && std::env::var_os("HYPERFRAMES_PYTHON").is_none()
+        {
+            command.env("HYPERFRAMES_PYTHON", python);
+        }
+        command
+    }
+}
+
+impl TtsProvider for Kokoro {
+    fn name(&self) -> &str {
+        "kokoro"
+    }
+
+    fn settings_key(&self) -> String {
+        "kokoro".to_string()
+    }
+
+    fn default_voice(&self) -> &str {
+        &self.voice
+    }
+
+    fn check(&self, voice: &str) -> Result<()> {
+        let list = self
+            .hyperframes()
+            .args(["--list", "--json"])
+            .output()
+            .context("running `npx hyperframes tts` (the kokoro voice needs Node.js: `brew install node`)")?;
+        if !list.status.success() {
+            bail!(
+                "`npx hyperframes tts --list` failed: {}",
+                String::from_utf8_lossy(&list.stderr).trim()
+            );
+        }
+        if !String::from_utf8_lossy(&list.stdout).contains(&format!("\"id\":\"{voice}\"")) {
+            bail!(
+                "kokoro has no voice {voice:?}. List voices with `npx hyperframes tts --list`, and set `voice:` at the top of script.md or \"tts\": {{\"voice\": ...}} in config.json"
+            );
+        }
+        let python = std::env::var_os("HYPERFRAMES_PYTHON")
+            .map(PathBuf::from)
+            .or_else(|| self.python.clone())
+            .unwrap_or_else(|| PathBuf::from("python3"));
+        let imports = Command::new(&python)
+            .args(["-c", "import kokoro_onnx, soundfile"])
+            .output();
+        if !imports.is_ok_and(|output| output.status.success()) {
+            let home = home_dir()?.join("kokoro");
+            bail!(
+                "{} cannot import kokoro_onnx and soundfile. Install them with: uv venv --python 3.12 {home} && uv pip install --python {home}/bin/python kokoro-onnx soundfile",
+                python.display(),
+                home = home.display()
+            );
+        }
+        Ok(())
+    }
+
+    fn synthesize(&self, text: &str, voice: &str, out: &Path) -> Result<()> {
+        let input = out.with_extension("txt");
+        // Kokoro speaks at 24 kHz; ffmpeg brings it to SAMPLE_RATE.
+        let raw = out.with_extension("raw.wav");
+        std::fs::write(&input, text).with_context(|| format!("writing {}", input.display()))?;
+        let spoken = self
+            .hyperframes()
+            .arg("--text-file")
+            .arg(&input)
+            .args(["--voice", voice])
+            .arg("--output")
+            .arg(&raw)
+            .output()
+            .context("running `npx hyperframes tts`");
+        let _ = std::fs::remove_file(&input);
+        let spoken = spoken?;
+        if !spoken.status.success() || !raw.exists() {
+            bail!(
+                "npx hyperframes tts failed: {}",
+                String::from_utf8_lossy(&spoken.stderr).trim()
+            );
+        }
+        let converted = Command::new("ffmpeg")
+            .args(["-y", "-loglevel", "error", "-i"])
+            .arg(&raw)
+            .args(["-ar", &SAMPLE_RATE.to_string(), "-ac", "1"])
+            .args(["-c:a", "pcm_s16le", "-f", "wav"])
+            .arg(out)
+            .output()
+            .context("running ffmpeg");
+        let _ = std::fs::remove_file(&raw);
+        let converted = converted?;
+        if !converted.status.success() {
+            bail!(
+                "ffmpeg could not convert the speech: {}",
+                String::from_utf8_lossy(&converted.stderr).trim()
+            );
+        }
+        Ok(())
+    }
+}
+
+/// The provider named by `name` (`--tts`, or `tts:` in script.md), else by
+/// `config.json`.
+pub fn provider(config: &TtsConfig, name: Option<&str>) -> Result<Box<dyn TtsProvider>> {
+    match name.unwrap_or(&config.provider) {
         "say" => Ok(Box::new(MacSay::new(config))),
-        other => bail!("unknown TTS provider {other:?}; the providers are: say (macOS)"),
+        "kokoro" => Ok(Box::new(Kokoro::new(config))),
+        other => bail!(
+            "unknown TTS provider {other:?}; the providers are: say (macOS), kokoro (local neural voice)"
+        ),
     }
 }
 
@@ -195,5 +338,26 @@ mod tests {
             .to_string();
         assert!(err.contains("say"), "{err}");
         assert_eq!(provider(&TtsConfig::default(), None).unwrap().name(), "say");
+    }
+
+    #[test]
+    fn a_voice_configured_for_one_provider_is_not_given_to_another() {
+        let config = TtsConfig {
+            voice: "Daniel".into(),
+            ..TtsConfig::default()
+        };
+        assert_eq!(provider(&config, None).unwrap().default_voice(), "Daniel");
+        let kokoro = provider(&config, Some("kokoro")).unwrap();
+        assert_eq!(kokoro.default_voice(), Kokoro::DEFAULT_VOICE);
+        let config = TtsConfig {
+            provider: "kokoro".into(),
+            voice: "bm_george".into(),
+            ..TtsConfig::default()
+        };
+        assert_eq!(
+            provider(&config, None).unwrap().default_voice(),
+            "bm_george"
+        );
+        assert_eq!(provider(&config, Some("say")).unwrap().default_voice(), "");
     }
 }
