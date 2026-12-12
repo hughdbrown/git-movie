@@ -102,8 +102,10 @@ repository the tests use: `git-movie fixture wordbook`, then
 
 **Local models.** A local server gets one request at a time, so a run is slow
 but steady. Reasoning models can spend the whole reply budget thinking: for
-those, set `"body": {"reasoning_effort": "low"}` on the provider or model in
-`llm.json`. If a reply is cut off at the token cap, the stage stops and says
+those, turn reasoning down or off on the provider or model in `llm.json`. On
+a 434-commit repository, `qwen4:35b-a3b` on Ollama finished all four stages
+with `"body": {"reasoning_effort": "none", "max_tokens": 32000}`, and not
+with reasoning on. If a reply is cut off at the token cap, the stage stops and says
 so instead of retrying.
 
 ## Editing by hand and running again
