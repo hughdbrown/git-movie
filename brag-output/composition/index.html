@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Fonts and palette are git-movie's own: the renderer's bundled DejaVu faces and default theme. */
+      @font-face { font-family: "DejaVu Sans"; font-weight: 400; src: url("assets/fonts/DejaVuSans.ttf"); }
+      @font-face { font-family: "DejaVu Sans"; font-weight: 700; src: url("assets/fonts/DejaVuSans-Bold.ttf"); }
+      @font-face { font-family: "DejaVu Sans Mono"; font-weight: 400; src: url("assets/fonts/DejaVuSansMono.ttf"); }
+      @font-face { font-family: "DejaVu Sans Mono"; font-weight: 700; src: url("assets/fonts/DejaVuSansMono-Bold.ttf"); }
+      :root {
+        --ground: #0f1419; --panel: #1a2028; --line: #2b3440; --ink: #e6e6e6; --dim: #9aa3ad;
+        --accent: #f2b84b; --add: #5fbf77; --del: #e0626b;
+        --sans: "DejaVu Sans", sans-serif; --mono: "DejaVu Sans Mono", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 1080px; color: var(--ink); font-family: var(--sans); }
+      #bg { position: absolute; inset: 0; background: var(--ground); }
+      #glow { position: absolute; inset: 0; opacity: 0.2;
+        background: radial-gradient(ellipse 1100px 460px at 50% 112%, rgba(242,184,75,.55), rgba(242,184,75,0) 70%); }
+      .scene { position: absolute; inset: 0; }
+      .in { position: absolute; inset: 0; }
+      .a { color: var(--accent); }
+      .mono { font-family: var(--mono); }
+      .kicker { font-family: var(--mono); font-size: 28px; letter-spacing: .06em; color: var(--dim); }
+
+      /* 1 hook */
+      #s1-wall { position: absolute; left: 0; top: 0; width: 1920px; font-family: var(--mono); font-size: 27px;
+        line-height: 58px; color: #232c36; white-space: pre; text-align: center; }
+      .hook { position: absolute; left: 160px; right: 160px; text-align: center; font-weight: 700; font-size: 104px;
+        letter-spacing: -.02em; line-height: 1.1; }
+      #s1-l1 { top: 372px; } #s1-l2 { top: 524px; }
+
+      /* 2 reveal and 6 outro */
+      .mark { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 190px;
+        letter-spacing: -.03em; line-height: 1; }
+      .bar { position: absolute; left: 760px; width: 400px; height: 8px; background: var(--accent); border-radius: 4px; }
+      .tag { position: absolute; left: 200px; right: 200px; text-align: center; font-size: 46px; line-height: 1.35; color: var(--ink); }
+      #s2-m { top: 318px; } #s2-bar { top: 548px; } #s2-t { top: 612px; }
+      #s6-m { top: 268px; } #s6-bar { top: 498px; } #s6-t { top: 566px; }
+      #s6-u { position: absolute; left: 0; right: 0; top: 712px; text-align: center; font-family: var(--mono); font-size: 32px; color: var(--dim); }
+
+      /* 3 terminal and file cards */
+      #s3-k { position: absolute; left: 96px; top: 96px; }
+      .term { position: absolute; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; overflow: hidden; }
+      .tbar { height: 50px; background: #212833; display: flex; align-items: center; gap: 11px; padding: 0 22px; }
+      .tbar i { width: 14px; height: 14px; border-radius: 50%; background: #3b4552; }
+      #s3-term { left: 96px; top: 176px; width: 1130px; height: 640px; }
+      .tbody { padding: 34px 36px; font-family: var(--mono); font-size: 26px; line-height: 58px; }
+      .ln { white-space: pre; height: 58px; }
+      .ps { color: var(--accent); }
+      .cmdwrap { position: relative; display: inline-block; }
+      .cur { position: absolute; left: 0; top: 12px; width: 15px; height: 34px; background: var(--accent); }
+      .out { color: var(--dim); } .out b { color: var(--ink); font-weight: 700; }
+      .card { position: absolute; left: 1262px; width: 562px; height: 142px; background: var(--panel); border: 2px solid var(--line);
+        border-radius: 16px; padding: 0 28px; display: flex; align-items: center; gap: 22px; }
+      .card.hot { border-color: var(--accent); }
+      .cn { font-family: var(--mono); font-weight: 700; font-size: 44px; color: var(--accent); width: 34px; }
+      .cf { font-family: var(--mono); font-weight: 700; font-size: 34px; color: var(--ink); }
+      .cd { font-size: 26px; color: var(--dim); margin-top: 10px; }
+      #s3-c1 { top: 176px; } #s3-c2 { top: 342px; } #s3-c3 { top: 508px; } #s3-c4 { top: 674px; }
+
+      /* 4 the film */
+      #s4-k { position: absolute; left: 288px; top: 66px; }
+      #s4-frame { position: absolute; left: 276px; top: 118px; width: 1368px; height: 780px; background: var(--panel);
+        border: 2px solid var(--line); border-radius: 18px; }
+      #footage { position: absolute; left: 288px; top: 130px; width: 1344px; height: 756px; border-radius: 8px; object-fit: cover; }
+      .lab { position: absolute; left: 288px; width: 1344px; top: 918px; text-align: center; font-weight: 700; font-size: 44px; }
+      #s4-pips { position: absolute; left: 820px; top: 1000px; width: 280px; display: flex; gap: 12px; }
+      #s4-pips i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+
+      /* 5 edit and run again */
+      #s5-card { left: 96px; top: 150px; width: 860px; height: 470px; }
+      .fname { margin-left: 14px; font-family: var(--mono); font-size: 26px; color: var(--dim); }
+      .doc { padding: 36px 40px; font-size: 34px; line-height: 1.5; }
+      .doc h3 { font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 26px; }
+      #s5-bad { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: rgba(224,98,107,0); }
+      .ref { font-family: var(--mono); font-size: 28px; color: var(--accent); }
+      .cue { font-family: var(--mono); font-size: 28px; color: var(--dim); }
+      #s5-h { position: absolute; left: 1020px; top: 262px; width: 804px; font-weight: 700; font-size: 110px; letter-spacing: -.02em; line-height: 1.05; }
+      #s5-cmdbox { position: absolute; left: 96px; top: 668px; width: 1728px; height: 104px; background: var(--panel);
+        border: 2px solid var(--line); border-radius: 14px; padding: 0 36px; font-family: var(--mono); font-size: 30px; line-height: 100px; white-space: pre; }
+      #s5-cur { top: 31px; width: 17px; height: 38px; }
+      #s5-s { position: absolute; left: 96px; top: 824px; width: 1728px; text-align: center; font-size: 48px; line-height: 1.35; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38.75" data-width="1920" data-height="1080">
+      <div id="bg" data-layout-ignore></div>
+      <div id="glow" data-layout-ignore></div>
+
+      <section id="s1" class="clip scene" data-start="0" data-duration="4.39" data-track-index="1" style="z-index:1">
+        <div id="s1-wall" data-layout-ignore data-layout-allow-overflow>688f267   da8c02d   fb40eaf   85a9d66   0b3ff12   3be5734   a2b43cf   e09ce1c   4918e08   00df609   daf1ee1
+26dc0f5   73eb575   ed87b1e   dcc527d   10863c9   bb6dbca   0964a44   7e0754a   eaf24e4   c40025c   88566c4
+bab4066   6fd031c   efd1012   5afe4c8   76e3ffd   188c06d   688f267   da8c02d   fb40eaf   85a9d66   0b3ff12
+3be5734   a2b43cf   e09ce1c   4918e08   00df609   daf1ee1   26dc0f5   73eb575   ed87b1e   dcc527d   10863c9
+bb6dbca   0964a44   7e0754a   eaf24e4   c40025c   88566c4   bab4066   6fd031c   efd1012   5afe4c8   76e3ffd
+188c06d   688f267   da8c02d   fb40eaf   85a9d66   0b3ff12   3be5734   a2b43cf   e09ce1c   4918e08   00df609
+daf1ee1   26dc0f5   73eb575   ed87b1e   dcc527d   10863c9   bb6dbca   0964a44   7e0754a   eaf24e4   c40025c
+88566c4   bab4066   6fd031c   efd1012   5afe4c8   76e3ffd   188c06d   688f267   da8c02d   fb40eaf   85a9d66
+0b3ff12   3be5734   a2b43cf   e09ce1c   4918e08   00df609   daf1ee1   26dc0f5   73eb575   ed87b1e   dcc527d
+10863c9   bb6dbca   0964a44   7e0754a   eaf24e4   c40025c   88566c4   bab4066   6fd031c   efd1012   5afe4c8
+76e3ffd   188c06d   688f267   da8c02d   fb40eaf   85a9d66   0b3ff12   3be5734   a2b43cf   e09ce1c   4918e08
+00df609   daf1ee1   26dc0f5   73eb575   ed87b1e   dcc527d   10863c9   bb6dbca   0964a44   7e0754a   eaf24e4
+c40025c   88566c4   bab4066   6fd031c   efd1012   5afe4c8   76e3ffd   188c06d   688f267   da8c02d   fb40eaf
+85a9d66   0b3ff12   3be5734   a2b43cf   e09ce1c   4918e08   00df609   daf1ee1   26dc0f5   73eb575   ed87b1e
+dcc527d   10863c9   bb6dbca   0964a44   7e0754a   eaf24e4   c40025c   88566c4   bab4066   6fd031c   efd1012
+5afe4c8   76e3ffd   188c06d   688f267   da8c02d   fb40eaf   85a9d66   0b3ff12   3be5734   a2b43cf   e09ce1c
+4918e08   00df609   daf1ee1   26dc0f5   73eb575   ed87b1e   dcc527d   10863c9   bb6dbca   0964a44   7e0754a
+eaf24e4   c40025c   88566c4   bab4066   6fd031c   efd1012   5afe4c8   76e3ffd   188c06d   688f267   da8c02d
+fb40eaf   85a9d66   0b3ff12   3be5734   a2b43cf   e09ce1c   4918e08   00df609   daf1ee1   26dc0f5   73eb575
+ed87b1e   dcc527d   10863c9   bb6dbca   0964a44   7e0754a   eaf24e4   c40025c   88566c4   bab4066   6fd031c
+efd1012   5afe4c8   76e3ffd   188c06d   688f267   da8c02d   fb40eaf   85a9d66   0b3ff12   3be5734   a2b43cf
+e09ce1c   4918e08   00df609   daf1ee1   26dc0f5   73eb575   ed87b1e   dcc527d   10863c9   bb6dbca   0964a44</div>
+        <div id="s1-in" class="in">
+          <h1 class="hook" id="s1-l1"><span class="w1">196</span> <span class="w1">commits.</span> <span class="w1">Eleven</span> <span class="w1">years.</span></h1>
+          <h1 class="hook a" id="s1-l2"><span class="w2">Nobody</span> <span class="w2">reads</span> <span class="w2">a</span> <span class="w2">git</span> <span class="w2">log.</span></h1>
+        </div>
+      </section>
+
+      <section id="s2" class="clip scene" data-start="4.39" data-duration="4.35" data-track-index="1" style="z-index:2">
+        <div id="s2-in" class="in">
+          <div class="mark" id="s2-m"><span class="l2">g</span><span class="l2">i</span><span class="l2">t</span><span class="l2">-</span><span class="l2 a">m</span><span class="l2 a">o</span><span class="l2 a">v</span><span class="l2 a">i</span><span class="l2 a">e</span></div>
+          <div class="bar" id="s2-bar"></div>
+          <p class="tag" id="s2-t"><span class="t2">Turn</span> <span class="t2">a</span> <span class="t2">git</span> <span class="t2">repository's</span> <span class="t2">history</span> <span class="t2">into</span> <span class="t2">a</span> <span class="t2">short,</span> <span class="t2">narrated</span> <span class="t2">video.</span></p>
+        </div>
+      </section>
+
+      <section id="s3" class="clip scene" data-start="8.74" data-duration="8.73" data-track-index="1" style="z-index:3">
+        <div id="s3-in" class="in">
+          <div class="kicker" id="s3-k">FOUR STAGES · EACH ONE WRITES A TEXT FILE YOU CAN EDIT</div>
+          <div class="term" id="s3-term">
+            <div class="tbar"><i></i><i></i><i></i></div>
+            <div class="tbody">
+              <div class="ln"><span class="ps">$</span> <span class="cmdwrap"><span id="s3-cmd">git-movie all https://github.com/BurntSushi/walkdir --out walkdir</span><span id="s3-cur" class="cur"></span></span></div>
+              <div class="ln out" id="s3-o0">analysis: <b>196 commits</b>, 2015-09-17 to 2026-12-09, 136 months …</div>
+              <div class="ln out" id="s3-o1">storyarc: wrote <b>walkdir/storyarc.md</b></div>
+              <div class="ln out" id="s3-o2">storyboard: wrote <b>walkdir/storyboard.yaml</b> (6 scenes, 2m00s planned)</div>
+              <div class="ln out" id="s3-o3">script: wrote <b>walkdir/script.md</b> (6 segments, about 2m15s spoken …)</div>
+              <div class="ln out" id="s3-o4">film: wrote <b>walkdir/movie.mp4</b> (2m06s, 6 of 6 scene(s) rendered …)</div>
+            </div>
+          </div>
+          <div class="card" id="s3-c1"><div class="cn">1</div><div><div class="cf">storyarc.md</div><div class="cd">what happened, with evidence</div></div></div>
+          <div class="card" id="s3-c2"><div class="cn">2</div><div><div class="cf">storyboard.yaml</div><div class="cd">the scene-by-scene visual plan</div></div></div>
+          <div class="card" id="s3-c3"><div class="cn">3</div><div><div class="cf">script.md</div><div class="cd">the narration</div></div></div>
+          <div class="card hot" id="s3-c4"><div class="cn">4</div><div><div class="cf">movie.mp4</div><div class="cd">the video, plus movie.srt</div></div></div>
+        </div>
+      </section>
+
+      <section id="s4" class="clip scene" data-start="17.47" data-duration="10.9" data-track-index="1" style="z-index:4">
+        <div id="s4-in" class="in">
+          <div class="kicker" id="s4-k">walkdir/movie.mp4 · REAL OUTPUT · 196 COMMITS OF BurntSushi/walkdir</div>
+          <div id="s4-frame"></div>
+          <div class="lab" id="s4-l1" data-layout-allow-overlap>Feature lifelines</div>
+          <div class="lab" id="s4-l2" data-layout-allow-overlap>Commits per month, with turning points</div>
+          <div class="lab" id="s4-l3" data-layout-allow-overlap>The commit that changed direction</div>
+          <div class="lab" id="s4-l4" data-layout-allow-overlap>Numbers counted from git</div>
+          <div class="lab" id="s4-l5" data-layout-allow-overlap>Algorithms, step by step</div>
+          <div id="s4-pips" data-layout-ignore><i id="s4-p1"></i><i id="s4-p2"></i><i id="s4-p3"></i><i id="s4-p4"></i><i id="s4-p5"></i></div>
+        </div>
+      </section>
+      <video id="footage" class="clip" data-start="17.47" data-duration="10.9" data-track-index="2" style="z-index:5" muted playsinline src="assets/footage/walkdir-cuts.mp4"></video>
+
+      <section id="s5" class="clip scene" data-start="28.37" data-duration="6.55" data-track-index="1" style="z-index:6">
+        <div id="s5-in" class="in">
+          <div class="term" id="s5-card">
+            <div class="tbar"><i></i><i></i><i></i><span class="fname">walkdir/script.md</span></div>
+            <div class="doc">
+              <h3>## s03: The 2019 rewrite</h3>
+              <p>In May twenty nineteen, one commit, <span id="s5-bad">titled feat, exclamation mark, rewrite the entire crate,</span> rebuilt the library. <span class="ref">[85a9d66]</span> <span class="cue">[[cue: v2]]</span></p>
+            </div>
+          </div>
+          <h2 id="s5-h"><span class="w5">Edit</span> <span class="w5">the</span> <span class="w5 a">line.</span></h2>
+          <div id="s5-cmdbox"><span class="ps">$</span> <span class="cmdwrap"><span id="s5-cmd">git-movie film walkdir/storyboard.yaml walkdir/script.md</span><span id="s5-cur" class="cur"></span></span></div>
+          <p id="s5-s"><span class="v5">Only</span> <span class="v5">scene</span> <span class="v5 a mono">s03</span> <span class="v5">is</span> <span class="v5">spoken</span> <span class="v5">and</span> <span class="v5">rendered</span> <span class="v5">again.</span></p>
+        </div>
+      </section>
+
+      <section id="s6" class="clip scene" data-start="34.92" data-duration="3.83" data-track-index="1" style="z-index:7">
+        <div id="s6-in" class="in">
+          <div class="mark" id="s6-m"><span class="l6">g</span><span class="l6">i</span><span class="l6">t</span><span class="l6">-</span><span class="l6 a">m</span><span class="l6 a">o</span><span class="l6 a">v</span><span class="l6 a">i</span><span class="l6 a">e</span></div>
+          <div class="bar" id="s6-bar"></div>
+          <p class="tag" id="s6-t"><span class="t6">The</span> <span class="t6">repository</span> <span class="t6">is</span> <span class="t6">only</span> <span class="t6">ever</span> <span class="t6">read.</span></p>
+          <div id="s6-u">github.com/hughdbrown/git-movie</div>
+        </div>
+      </section>
+
+      <audio id="bed" data-start="0" data-duration="38.75" data-track-index="10" data-volume="0.32" data-fade-out="1.5" src="assets/music/bed.mp3"></audio>
+      <audio id="fx-hook" data-start="1.6" data-track-index="11" data-volume="0.5" src="assets/sfx/impactSoft_medium_003.ogg"></audio>
+      <audio id="fx-mark" data-start="4.39" data-track-index="12" data-volume="0.6" src="assets/sfx/impactSoft_medium_001.ogg"></audio>
+      <audio id="fx-k1" data-start="8.95" data-track-index="13" data-volume="0.35" src="assets/sfx/keypress-001.wav"></audio>
+      <audio id="fx-k2" data-start="9.22" data-track-index="14" data-volume="0.35" src="assets/sfx/keypress-004.wav"></audio>
+      <audio id="fx-k3" data-start="9.5" data-track-index="15" data-volume="0.35" src="assets/sfx/keypress-009.wav"></audio>
+      <audio id="fx-k4" data-start="9.78" data-track-index="16" data-volume="0.35" src="assets/sfx/keypress-013.wav"></audio>
+      <audio id="fx-k5" data-start="10.06" data-track-index="17" data-volume="0.35" src="assets/sfx/keypress-004.wav"></audio>
+      <audio id="fx-enter" data-start="10.4" data-track-index="18" data-volume="0.5" src="assets/sfx/click_003.ogg"></audio>
+      <audio id="fx-c1" data-start="11.97" data-track-index="19" data-volume="0.55" src="assets/sfx/drop_001.ogg"></audio>
+      <audio id="fx-c2" data-start="13.06" data-track-index="20" data-volume="0.55" src="assets/sfx/drop_002.ogg"></audio>
+      <audio id="fx-c3" data-start="14.15" data-track-index="21" data-volume="0.55" src="assets/sfx/drop_001.ogg"></audio>
+      <audio id="fx-c4" data-start="15.24" data-track-index="22" data-volume="0.6" src="assets/sfx/drop_002.ogg"></audio>
+      <audio id="fx-film" data-start="17.47" data-track-index="23" data-volume="0.6" src="assets/sfx/impactSoft_medium_001.ogg"></audio>
+      <audio id="fx-k6" data-start="30.56" data-track-index="24" data-volume="0.35" src="assets/sfx/keypress-009.wav"></audio>
+      <audio id="fx-k7" data-start="30.86" data-track-index="25" data-volume="0.35" src="assets/sfx/keypress-001.wav"></audio>
+      <audio id="fx-k8" data-start="31.16" data-track-index="26" data-volume="0.35" src="assets/sfx/keypress-013.wav"></audio>
+      <audio id="fx-end" data-start="35.47" data-track-index="27" data-volume="0.6" src="assets/sfx/impactBell_heavy_000.ogg"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const wordsIn = (sel, at, gap) =>
+        tl.fromTo(sel, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out", stagger: gap }, at);
+      const sceneOut = (sel, at) =>
+        tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, at);
+      const type = (cmd, cur, at, dur, chars, px) => {
+        tl.fromTo(cmd, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: dur, ease: "steps(" + chars + ")" }, at);
+        tl.fromTo(cur, { x: 0 }, { x: chars * px, duration: dur, ease: "steps(" + chars + ")" }, at);
+        tl.to(cur, { opacity: 0, duration: 0.05 }, at + dur + 0.12);
+      };
+
+      // audio-reactive: the bottom glow follows the music's smoothed loudness (10 samples a second)
+      const RMS = [0.232, 0.225, 0.226, 0.221, 0.191, 0.176, 0.175, 0.18, 0.166, 0.164, 0.161, 0.163, 0.173, 0.182, 0.184, 0.194, 0.192, 0.192, 0.202, 0.196, 0.19, 0.189, 0.192, 0.188, 0.201, 0.2, 0.185, 0.196, 0.199, 0.198, 0.183, 0.179, 0.178, 0.188, 0.177, 0.179, 0.183, 0.195, 0.197, 0.196, 0.202, 0.214, 0.215, 0.214, 0.215, 0.201, 0.219, 0.216, 0.19, 0.176, 0.181, 0.18, 0.175, 0.167, 0.16, 0.169, 0.18, 0.183, 0.189, 0.198, 0.195, 0.195, 0.198, 0.192, 0.187, 0.189, 0.193, 0.19, 0.206, 0.195, 0.198, 0.205, 0.207, 0.199, 0.194, 0.188, 0.189, 0.19, 0.185, 0.184, 0.194, 0.2, 0.199, 0.2, 0.234, 0.244, 0.254, 0.259, 0.267, 0.288, 0.324, 0.289, 0.279, 0.27, 0.272, 0.301, 0.29, 0.276, 0.277, 0.282, 0.302, 0.318, 0.286, 0.284, 0.286, 0.294, 0.324, 0.31, 0.295, 0.297, 0.296, 0.308, 0.317, 0.276, 0.281, 0.286, 0.291, 0.32, 0.304, 0.293, 0.299, 0.294, 0.31, 0.317, 0.286, 0.285, 0.283, 0.289, 0.314, 0.297, 0.289, 0.287, 0.286, 0.312, 0.315, 0.28, 0.271, 0.269, 0.283, 0.306, 0.28, 0.269, 0.269, 0.276, 0.302, 0.296, 0.27, 0.277, 0.288, 0.315, 0.334, 0.313, 0.312, 0.314, 0.307, 0.329, 0.311, 0.284, 0.298, 0.304, 0.325, 0.342, 0.322, 0.326, 0.335, 0.319, 0.331, 0.319, 0.299, 0.29, 0.278, 0.297, 0.324, 0.324, 0.301, 0.297, 0.286, 0.327, 0.3, 0.253, 0.218, 0.235, 0.271, 0.29, 0.248, 0.262, 0.29, 0.321, 0.351, 0.321, 0.324, 0.35, 0.357, 0.377, 0.374, 0.353, 0.359, 0.338, 0.334, 0.349, 0.314, 0.305, 0.312, 0.329, 0.375, 0.37, 0.33, 0.354, 0.365, 0.37, 0.372, 0.348, 0.353, 0.378, 0.375, 0.395, 0.384, 0.375, 0.356, 0.331, 0.333, 0.333, 0.287, 0.259, 0.239, 0.245, 0.287, 0.263, 0.242, 0.27, 0.295, 0.331, 0.342, 0.31, 0.33, 0.351, 0.349, 0.372, 0.353, 0.356, 0.352, 0.327, 0.339, 0.333, 0.291, 0.294, 0.299, 0.319, 0.361, 0.339, 0.335, 0.361, 0.364, 0.38, 0.381, 0.365, 0.372, 0.384, 0.388, 0.401, 0.377, 0.362, 0.329, 0.306, 0.323, 0.302, 0.257, 0.232, 0.226, 0.257, 0.289, 0.246, 0.255, 0.292, 0.325, 0.363, 0.349, 0.329, 0.354, 0.361, 0.368, 0.372, 0.351, 0.358, 0.346, 0.317, 0.336, 0.311, 0.279, 0.28, 0.286, 0.325, 0.351, 0.327, 0.342, 0.371, 0.372, 0.389, 0.371, 0.377, 0.39, 0.39, 0.405, 0.412, 0.4, 0.394, 0.367, 0.342, 0.357, 0.322, 0.294, 0.261, 0.257, 0.293, 0.297, 0.255, 0.279, 0.313, 0.354, 0.377, 0.335, 0.333, 0.365, 0.362, 0.371, 0.354, 0.341, 0.361, 0.354, 0.345, 0.35, 0.311, 0.304, 0.311, 0.325, 0.368, 0.362, 0.335, 0.364, 0.379, 0.387, 0.388, 0.372, 0.384, 0.407, 0.402, 0.42, 0.396, 0.369, 0.341, 0.309, 0.313, 0.305, 0.246, 0.229, 0.224, 0.224, 0.272, 0.242, 0.217, 0.217, 0.226, 0.264, 0.283, 0.239, 0.239, 0.242, 0.253, 0.293, 0.263, 0.248, 0.243, 0.245, 0.281, 0.295, 0.239, 0.242, 0.244, 0.268, 0.302, 0.271, 0.257, 0.262, 0.252, 0.286, 0.276, 0.237, 0.238];
+      RMS.forEach((v, i) => tl.to("#glow", { opacity: v, duration: 0.1, ease: "none" }, i * 0.1));
+
+      // 1 hook
+      tl.fromTo("#s1-wall", { y: 0 }, { y: -150, duration: 4.39, ease: "none" }, 0);
+      wordsIn(".w1", 0.3, 0.09);
+      wordsIn(".w2", 1.64, 0.08); // beat-grid: second line at 1.64s
+      sceneOut("#s1-in", 4.1);
+      tl.to("#s1-wall", { opacity: 0, duration: 0.22 }, 4.1);
+
+      // 2 reveal
+      tl.fromTo(".l2", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out", stagger: 0.045 }, 4.42); // beat-locked: 4.39s
+      tl.fromTo("#s2-bar", { scaleX: 0, transformOrigin: "50% 50%" }, { scaleX: 1, duration: 0.7, ease: "expo.out" }, 4.9);
+      wordsIn(".t2", 5.2, 0.07);
+      sceneOut("#s2-in", 8.47);
+
+      // 3 one command, four files
+      tl.fromTo("#s3-k", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 8.78); // beat-locked: 8.74s
+      tl.fromTo("#s3-term", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 8.78);
+      type("#s3-cmd", "#s3-cur", 8.95, 1.4, 65, 15.652);
+      // beat-grid: output lines and file cards at 10.93, 12.02, 13.11, 14.20, 15.29 (every other beat, so each can be read)
+      [10.93, 12.02, 13.11, 14.2, 15.29].forEach((t, i) =>
+        tl.fromTo("#s3-o" + i, { opacity: 0 }, { opacity: 1, duration: 0.18 }, t));
+      [12.02, 13.11, 14.2, 15.29].forEach((t, i) =>
+        tl.fromTo("#s3-c" + (i + 1), { opacity: 0, x: 44 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, t - 0.03));
+      sceneOut("#s3-in", 17.2);
+
+      // 4 the film: five real clips, cut on the beat
+      const cuts = [17.47, 19.66, 21.84, 24.02, 26.2, 28.37]; // beat-locked: 17.47s; beat-grid for the rest
+      tl.fromTo("#s4-k", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 17.5);
+      tl.fromTo("#s4-frame", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 17.47);
+      tl.fromTo("#footage", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 17.47);
+      for (let i = 0; i < 5; i++) {
+        const lab = "#s4-l" + (i + 1), pip = "#s4-p" + (i + 1);
+        tl.fromTo(lab, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18 }, cuts[i] + 0.04);
+        tl.fromTo(pip, { backgroundColor: "#2b3440" }, { backgroundColor: "#f2b84b", duration: 0.15 }, cuts[i]);
+        if (i < 4) tl.to(lab, { opacity: 0, filter: "blur(6px)", duration: 0.14 }, cuts[i + 1] - 0.16);
+      }
+      sceneOut("#s4-in", 28.1);
+      tl.to("#footage", { opacity: 0, duration: 0.22 }, 28.1);
+
+      // 5 edit and run again
+      tl.fromTo("#s5-card", { opacity: 0, x: -44 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, 28.42);
+      tl.to("#s5-bad", { color: "#e0626b", textDecorationColor: "rgba(224,98,107,1)", duration: 0.3 }, 29.2);
+      wordsIn(".w5", 29.47, 0.09); // beat-grid: 29.47s
+      tl.fromTo("#s5-cmdbox", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 30.3);
+      type("#s5-cmd", "#s5-cur", 30.56, 1.0, 56, 18.06);
+      wordsIn(".v5", 31.65, 0.07); // beat-grid: 31.65s
+      sceneOut("#s5-in", 34.64);
+
+      // 6 outro
+      tl.fromTo(".l6", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out", stagger: 0.04 }, 35.3); // beat-locked: 35.47s
+      tl.fromTo("#s6-bar", { scaleX: 0, transformOrigin: "50% 50%" }, { scaleX: 1, duration: 0.7, ease: "expo.out" }, 35.75);
+      wordsIn(".t6", 36.0, 0.08);
+      tl.fromTo("#s6-u", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 36.6);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

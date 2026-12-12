@@ -2,3 +2,9 @@
 **/.git-movie
 *.new
 **/*.mp4
+# the brag video is served from GitHub Pages, so it and its footage are tracked
+!brag-output/brag.mp4
+!brag-output/composition/assets/footage/*.mp4
+brag-output/composition/.hyperframes/
+brag-output/composition/.thumbnails/
+brag-output/composition/.waveform-cache/

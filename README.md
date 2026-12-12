@@ -16,6 +16,18 @@ git-movie film       storyboard.yaml script.md -> movie.mp4        the video, pl
 
 `git-movie all <repo>` runs the chain. The repository is only ever read.
 
+## Video
+
+A 39-second tour: one command on a public repository, the four files it
+writes, and clips from the film it made. Click the poster to play it in the
+browser.
+
+[<img src="brag-output/brag.jpg" width="640" alt="Play: git-movie in 39 seconds">](https://hughdbrown.github.io/git-movie/brag-output/brag.mp4)
+
+The clips are from the film that the worked example below produced (its
+text files are in [`examples/walkdir/`](examples/walkdir/)). The video's
+source is in [`brag-output/`](brag-output/).
+
 ## Requirements
 
 | Need | For | Notes |

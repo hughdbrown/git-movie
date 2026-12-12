@@ -1,0 +1,2 @@
+Nobody reads a git log. git-movie turns a repository's history into a short, narrated video: one command, four text files you can edit, one film. This one is 196 commits of walkdir.
+https://github.com/hughdbrown/git-movie
