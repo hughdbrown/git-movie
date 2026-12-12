@@ -15,6 +15,10 @@ pub const EDIT_NOTE: &str = "<!--
 git-movie script. Input of `git-movie film`, with storyboard.yaml.
 
 Safe to edit:
+  - `tts` and `voice` in the front matter above: who speaks the film.
+    `tts` is say or kokoro; `voice` is one of that provider's voices.
+    Empty means the setting in config.json. Change them and run
+    `git-movie film` again to re-record with another voice.
   - the narration text of any segment
   - `[[cue: v2]]` markers: the visual with that id appears when the voice
     reaches the marker. The id must be a visual of the segment's scene.
@@ -36,6 +40,13 @@ pub struct Front {
     pub generated_at: String,
     pub tool_version: String,
     pub model: String,
+    /// The text-to-speech provider `film` uses; empty means config.json's.
+    #[serde(default)]
+    pub tts: String,
+    /// The voice of every segment that names none; empty means the
+    /// provider's default.
+    #[serde(default)]
+    pub voice: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -245,6 +256,8 @@ mod tests {
                 generated_at: "2024-01-01T00:00:00Z".into(),
                 tool_version: "0.1.0".into(),
                 model: "fake/model".into(),
+                tts: "kokoro".into(),
+                voice: "bm_george".into(),
             },
             lexicon: vec![("kubectl".into(), "cube control".into())],
             segments: vec![
@@ -276,6 +289,18 @@ mod tests {
             "{text}"
         );
         let parsed = Script::parse(&text, "script.md").unwrap();
+        assert_eq!(parsed.front, script().front);
+        // A script written before the voice was recorded still reads; it
+        // falls back to config.json.
+        let older = text
+            .replace("tts: kokoro\n", "")
+            .replace("voice: bm_george\n", "");
+        assert_ne!(older, text);
+        let older = Script::parse(&older, "script.md").unwrap();
+        assert_eq!(
+            (older.front.tts.as_str(), older.front.voice.as_str()),
+            ("", "")
+        );
         assert_eq!(parsed.lexicon, script().lexicon);
         assert_eq!(parsed.segments.len(), 2);
         assert_eq!(parsed.segments[0].text, script().segments[0].text);

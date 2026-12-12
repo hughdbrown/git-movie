@@ -444,6 +444,13 @@ pub fn run(
             generated_at: ctx.generated_at.clone(),
             tool_version: TOOL_VERSION.to_string(),
             model: runner.model().to_string(),
+            // A voice chosen in the file survives regeneration.
+            tts: existing
+                .as_ref()
+                .map_or_else(|| ctx.config.tts.provider.clone(), |s| s.front.tts.clone()),
+            voice: existing
+                .as_ref()
+                .map_or_else(|| ctx.config.tts.voice.clone(), |s| s.front.voice.clone()),
         },
         lexicon,
         segments,

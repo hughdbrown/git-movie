@@ -96,7 +96,8 @@ struct Range {
 
 #[derive(Args, Clone)]
 struct FilmArgs {
-    /// Text-to-speech provider. Default: "tts.provider" in config.json (say).
+    /// Text-to-speech provider: say or kokoro. Default: "tts" at the top of
+    /// script.md, else "tts.provider" in config.json.
     #[arg(long, value_name = "NAME")]
     tts: Option<String>,
     /// Draw subtitles into the video. The .srt file is written either way.

@@ -23,7 +23,8 @@ git-movie film       storyboard.yaml script.md -> movie.mp4        the video, pl
 | Rust 1.100 | building | `rust-toolchain.toml` pins it |
 | `git` | every stage | |
 | `ffmpeg` with libx264 and aac | `film` | macOS: `brew install ffmpeg` |
-| macOS `say` | narration | `film --no-audio` works anywhere |
+| macOS `say` | narration (default voice) | `film --no-audio` works anywhere |
+| Node.js `npx`, Python with `kokoro-onnx` and `soundfile` | narration with the Kokoro voice (optional) | see [Voices](#voices) |
 | An LLM | `storyarc`, `storyboard`, `script` | any OpenAI-compatible server (Ollama, LM Studio, vLLM, OpenRouter), OpenAI, or a Claude subscription through the `claude` CLI |
 
 ## Quick start
@@ -257,9 +258,10 @@ defaults; an unknown key is an error):
 ```jsonc
 {
   "tts": {
-    "provider": "say",   // macOS `say`
-    "voice": "",         // "" is the system voice; or a name from: say -v '?'
-    "rate": 175          // words per minute
+    "provider": "say",   // "say" (macOS) or "kokoro" (local neural voice)
+    "voice": "",         // "" is the provider's default; else a name from
+                         // say -v '?'  or  npx hyperframes tts --list
+    "rate": 175          // words per minute (say only)
   },
   "wpm": 150,            // used to estimate narration length
   "lead_s": 0.4,         // silence before each scene's narration
@@ -268,6 +270,43 @@ defaults; an unknown key is an error):
   "max_commits": 20000   // longer histories are sampled evenly
 }
 ```
+
+## Voices
+
+Two providers speak the narration, both on this machine:
+
+| `tts` | What | Voices |
+|---|---|---|
+| `say` | macOS `say`. Always there, sounds synthetic. | `say -v '?'` |
+| `kokoro` | Kokoro, a neural voice, run through `npx hyperframes tts`. | `npx hyperframes tts --list` (default `af_heart`) |
+
+Kokoro needs Node.js (`npx`) and a Python that can import `kokoro_onnx`
+and `soundfile`. git-movie uses the virtual environment
+`~/.git-movie/kokoro` when it exists, which avoids a system Python too new
+for the packages:
+
+```sh
+uv venv --python 3.12 ~/.git-movie/kokoro
+uv pip install --python ~/.git-movie/kokoro/bin/python kokoro-onnx soundfile
+git-movie doctor     # "text to speech (kokoro)" should say ok
+```
+
+The first use downloads the model (about 340 MB). Set `HYPERFRAMES_PYTHON`
+to use another Python.
+
+`git-movie script` writes the provider and voice from `config.json` into
+the front matter of `script.md`, and `film` reads them from there:
+
+```yaml
+tts: kokoro
+voice: bm_george
+```
+
+To re-record a film with another voice, change those two lines and run
+`git-movie film` again. No model is called, and speech already made is
+reused from the cache. The order of precedence is: the `voice` of a
+segment, then the front matter, then `config.json`; `--tts` overrides the
+provider. A `script.md` without the two lines uses `config.json`.
 
 ## File formats
 
@@ -459,6 +498,8 @@ wpm: 150
 generated_at: 2024-09-01T00:00:00Z
 tool_version: 0.1.0
 model: ollama/qwen3:latest
+tts: say
+voice: ''
 ---
 ## Lexicon
 - wordbook: word book
@@ -478,8 +519,10 @@ In April, the search was rewritten [f0fc367]. ...
 - `[[cue: ID]]` marks where the visual with that id appears. Refs and cues
   are never spoken and never appear in subtitles.
 - The comment under each heading is regenerated. Only its `voice` is read:
-  `narrator` is the default voice, any other value is a `say` voice for that
-  segment.
+  `narrator` is the default voice, any other value is a voice of the
+  provider for that segment.
+- `tts` and `voice` in the front matter say who speaks the film; see
+  [Voices](#voices).
 - **Lexicon**: `- term: how to say it`. Whole-word matches are replaced in
   what is spoken, not in the subtitles.
 - When a segment's estimated length is more than 30% from its scene's
@@ -549,7 +592,8 @@ the same on every machine. The model in tests is a scripted fake.
 
 ## Limitations
 
-- Narration is macOS `say` only. There is no cloud voice.
+- Narration is macOS `say` or Kokoro, both on this machine. There is no
+  cloud voice.
 - `churn_heatmap`, `treemap_evolution`, `architecture_diagram` and
   `author_activity` are accepted and validated, but drawn as a labelled
   placeholder card.

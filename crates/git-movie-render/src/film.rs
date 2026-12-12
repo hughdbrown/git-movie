@@ -100,6 +100,19 @@ fn speak(
     tts::read_wav(&path)
 }
 
+/// Who speaks a segment: its own voice, else script.md's, else the
+/// provider's default.
+fn voice_of<'a>(
+    segment: &'a Segment,
+    script: &'a Script,
+    provider: &'a dyn TtsProvider,
+) -> &'a str {
+    [segment.voice.as_str(), script.front.voice.as_str()]
+        .into_iter()
+        .find(|voice| !voice.is_empty())
+        .unwrap_or_else(|| provider.default_voice())
+}
+
 /// Time one scene: speech (or its estimate), cues, visuals, subtitles.
 fn time_scene<'a>(
     scene: &'a Scene,
@@ -109,9 +122,9 @@ fn time_scene<'a>(
     fps: u32,
     speech: Option<(&dyn TtsProvider, &Workdir)>,
 ) -> Result<Timed<'a>> {
-    let voice = match (&speech, segment.voice.as_str()) {
-        (Some((provider, _)), "") => provider.default_voice().to_string(),
-        (_, voice) => voice.to_string(),
+    let voice = match &speech {
+        Some((provider, _)) => voice_of(segment, script, *provider).to_string(),
+        None => segment.voice.clone(),
     };
     let mut audio: Vec<i16> = vec![0; silence(config.lead_s)];
     let mut at = config.lead_s;
@@ -397,19 +410,18 @@ pub fn run(
     let provider = if options.no_audio || options.dry_run {
         None
     } else {
-        Some(tts::provider(&config.tts, options.tts.as_deref())?)
+        // --tts, else script.md's `tts:`, else config.json.
+        let name = options
+            .tts
+            .as_deref()
+            .or(Some(script.front.tts.as_str()).filter(|name| !name.is_empty()));
+        Some(tts::provider(&config.tts, name)?)
     };
     if let Some(provider) = &provider {
         let mut voices: Vec<&str> = scenes
             .iter()
             .filter_map(|scene| script.segment(&scene.id))
-            .map(|segment| {
-                if segment.voice.is_empty() {
-                    provider.default_voice()
-                } else {
-                    segment.voice.as_str()
-                }
-            })
+            .map(|segment| voice_of(segment, &script, provider.as_ref()))
             .collect();
         voices.sort_unstable();
         voices.dedup();

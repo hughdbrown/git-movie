@@ -318,6 +318,8 @@ fn write_film_inputs(sandbox: &Sandbox) -> (PathBuf, PathBuf) {
             generated_at: String::new(),
             tool_version: String::new(),
             model: String::new(),
+            tts: String::new(),
+            voice: String::new(),
         },
         lexicon: vec![("wordbook".into(), "word book".into())],
         segments: vec![
@@ -354,6 +356,26 @@ fn probe(path: &Path, entries: &str) -> String {
         .output()
         .unwrap();
     String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+#[test]
+fn the_script_names_the_speech_provider_and_the_flag_overrides_it() {
+    let sandbox = Sandbox::new();
+    let (board, script) = write_film_inputs(&sandbox);
+    let text = std::fs::read_to_string(&script).unwrap();
+    assert!(text.contains("\ntts: ''\n"), "{text}");
+    std::fs::write(&script, text.replace("\ntts: ''\n", "\ntts: gramophone\n")).unwrap();
+    let film = ["film", board.to_str().unwrap(), script.to_str().unwrap()];
+    let from_script = stderr(&sandbox.run(&film));
+    assert!(
+        from_script.contains("unknown TTS provider \"gramophone\""),
+        "{from_script}"
+    );
+    let from_flag = stderr(&sandbox.run(&[&film[..], &["--tts", "abacus"]].concat()));
+    assert!(
+        from_flag.contains("unknown TTS provider \"abacus\""),
+        "{from_flag}"
+    );
 }
 
 #[test]

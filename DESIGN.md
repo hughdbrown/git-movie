@@ -11,7 +11,10 @@ Spec: `docs/git-movie-prompt.md`. The decisions agreed with the owner are in
   read with the same parser, the `llm-config-files` crate. A model is named
   `provider/model`, where the provider is a server (Ollama, an
   OpenAI-compatible endpoint) or a subscription (`claude-cli`).
-- TTS is macOS only (`say`), behind a `TtsProvider` trait.
+- TTS is local, behind a `TtsProvider` trait: macOS `say`, and Kokoro
+  through `npx hyperframes tts`. script.md records the provider and voice
+  (`tts`, `voice` in its front matter), so a film can be re-recorded by
+  editing one line.
 - TTS and other non-LLM settings live in `config.json` beside `llm.json`.
 - `just deploy` copies the release binary to a directory on `PATH`
   (default `~/.local/bin`).
@@ -24,7 +27,7 @@ git-movie storyboard storyarc.md                 -> storyboard.yaml  (LLM, schem
 git-movie script     storyboard.yaml             -> script.md        (LLM, one call per scene)
 git-movie film       storyboard.yaml script.md   -> movie.mp4 + .srt (tiny-skia frames -> ffmpeg; say)
 git-movie all <repo> --out DIR                   (the chain)
-git-movie doctor                                 (git, ffmpeg+libx264, say, config, model)
+git-movie doctor                                 (git, ffmpeg+libx264, say, kokoro, config, model)
 ```
 
 The workspace has three crates, so the slow-to-build renderer rarely
