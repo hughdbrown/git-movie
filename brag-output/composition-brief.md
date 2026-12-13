@@ -49,7 +49,7 @@ Use the storyboard in `brag-output/brag-plan.md` as the creative contract.
 6. Outro, 3.83s: wordmark, read-only line, URL
 
 ## Audio
-- Music: `assets/music/bed.mp3` (happy-beats-business-moves-vol-12), volume 0.32, 1.5s fade out
+- Music: `assets/music/bed.mp3` (happy-beats-business-moves-vol-12), volume 0.15 under the Kokoro narration (`assets/voice/vo1..6.wav`, voice af_heart), 1.5s fade out
 - Cue source: bundled preset `happy-beats-business-moves-vol-12-by-ende-dot-app.music-cues.json`
 - Beat-locked: 8.74, 17.47, 35.47. Beat grid: cards at 12.02 / 13.11 / 14.20 / 15.29; footage cuts at 19.66 / 21.84 / 24.02 / 26.20
 - Audio-reactive: the bottom glow's opacity follows smoothed RMS extracted with the media-use helper at 10 samples a second

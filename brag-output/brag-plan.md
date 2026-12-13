@@ -60,7 +60,7 @@ command, four text files you can edit, one film.
 
 ## Audio direction
 - Role: steady, clean bed with sparse accents
-- Music: happy-beats-business-moves-vol-12 (109.96 BPM), volume 0.32, fades out over the last 1.5s
+- Music: happy-beats-business-moves-vol-12 (109.96 BPM), volume 0.15 (ducked under the narration for the whole video), fades out over the last 1.5s
 - Music cue guidance: bundled preset read. Strong cues used: 8.74 (terminal scene opens),
   17.47 (film starts), 35.47 (wordmark lands). Beat grid: file cards at 12.02, 13.11,
   14.20, 15.29 (every other beat, so each is readable); footage cuts at 19.66, 21.84, 24.02, 26.20.
@@ -118,3 +118,16 @@ Audio intent: bell on the wordmark, music fades.
 
 **Music mood for this video:** steady, clean
 **Audio summary:** a steady bed from start to finish, soft accents on the three big landings, typing and file-drop sounds where the screen shows them, and a fade under the final line.
+
+## Voiceover script
+Kokoro, voice `af_heart`, made with `npx hyperframes tts`. One clip per scene in
+`composition/assets/voice/`, so a line can be re-recorded without retiming the rest.
+
+| Clip | Starts | Line |
+|---|---|---|
+| vo1 | 0.5 | Years of decisions, buried in commit messages. |
+| vo2 | 4.9 | git-movie digs them out, and tells the story. |
+| vo3 | 10.6 | One command. Every stage leaves behind a plain text file you can open and change. |
+| vo4 | 18.0 | And this is what comes out. Charts, quotes and code, drawn from the real commits. |
+| vo5 | 28.9 | Don't like how a sentence sounds? Change it. The rest of the film stays put. |
+| vo6 | 36.0 | Your history, finally watchable. |
