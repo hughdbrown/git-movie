@@ -1073,9 +1073,9 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 
 [[package]]
 name = "llm-config-files"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6fe2671043908f0c62e5d9b1c0c3daab67223c2ab8ddaf7bde63a0f54609de0"
+checksum = "7ccdc84475c82bf7f820931e25b84b77bdb8002e1c1389e85525980baf429cfa"
 dependencies = [
  "jsonc-parser",
  "serde_json",

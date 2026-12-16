@@ -13,7 +13,7 @@ dirs = "6.0.0"
 globset = "0.4.22"
 jsonc-parser = { version = "0.34.0", features = ["serde"] }
 jsonschema = { version = "0.65.0", default-features = false }
-llm-config-files = "0.1.1"
+llm-config-files = "0.2"
 regex = "1.13.2"
 serde.workspace = true
 serde_json.workspace = true
